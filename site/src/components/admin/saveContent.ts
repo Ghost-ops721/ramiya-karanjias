@@ -2,6 +2,9 @@
 
 import {
   addDoc,
+  deleteDoc,
+  getCountFromServer,
+  updateDoc,
   collection,
   doc,
   documentId,
@@ -187,6 +190,54 @@ export async function patchNav(
   );
 
   return { sections, homeFeatured };
+}
+
+export type CommentStatus = "pending" | "approved" | "spam";
+export type AdminComment = {
+  id: string;
+  slug: string;
+  parent: string | null;
+  name: string;
+  email: string;
+  text: string;
+  status: CommentStatus;
+  isAuthor: boolean;
+  createdAt: Date | null;
+};
+
+const commentsCol = () => collection(clientDb(), "comments");
+
+export async function listComments(status: CommentStatus): Promise<AdminComment[]> {
+  const snap = await getDocs(query(commentsCol(), where("status", "==", status)));
+  return snap.docs
+    .map((d) => {
+      const c = d.data();
+      return {
+        id: d.id,
+        slug: String(c.slug ?? ""),
+        parent: c.parent ?? null,
+        name: String(c.name ?? ""),
+        email: String(c.email ?? ""),
+        text: String(c.text ?? ""),
+        status: c.status as CommentStatus,
+        isAuthor: c.isAuthor === true,
+        createdAt: toDate(c.createdAt),
+      };
+    })
+    .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+}
+
+/** Comments waiting for approval (one cheap count query, for the menu badge). */
+export async function pendingCommentCount(): Promise<number> {
+  return (await getCountFromServer(query(commentsCol(), where("status", "==", "pending")))).data().count;
+}
+
+export const setCommentStatus = (id: string, status: CommentStatus) => updateDoc(doc(commentsCol(), id), { status });
+export const deleteComment = (id: string) => deleteDoc(doc(commentsCol(), id));
+
+/** Reply as Dr. Karanjia: published straight away, marked "Author". */
+export async function replyAsAuthor(c: { slug: string; parent: string; text: string; name: string; email: string }) {
+  await addDoc(commentsCol(), { ...c, text: c.text.trim(), status: "approved", isAuthor: true, createdAt: serverTimestamp() });
 }
 
 /** Daily visitor stats for the given days (missing days come back as zeros). */

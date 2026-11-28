@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { AdminAuthProvider, useAdminAuth } from "@/components/admin/AdminAuthProvider";
+import { pendingCommentCount } from "@/components/admin/saveContent";
 import { btnOutline, btnSolid } from "@/lib/buttons";
 
 const onAdminHost = () => typeof window !== "undefined" && window.location.hostname.startsWith("admin.");
@@ -43,6 +44,7 @@ const NAV = [
   { href: "/", label: "Dashboard" },
   { href: "/stats", label: "Stats" },
   { href: "/articles", label: "Articles" },
+  { href: "/comments", label: "Comments" },
   { href: "/sections", label: "Sections & menu" },
   { href: "/home", label: "Home page" },
   { href: "/appearance", label: "Appearance" },
@@ -114,6 +116,11 @@ function Frame({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const here = pathname.replace(/^\/admin(?=\/|$)/, "") || "/";
+  const [waiting, setWaiting] = useState(0);
+
+  useEffect(() => {
+    pendingCommentCount().then(setWaiting).catch(() => {});
+  }, [pathname]);
 
   useEffect(() => {
     if (!toast) return;
@@ -174,6 +181,9 @@ function Frame({ children }: { children: ReactNode }) {
                       }`}
                     >
                       {item.label}
+                      {item.href === "/comments" && waiting ? (
+                        <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[0.85rem] font-semibold text-paper">{waiting}</span>
+                      ) : null}
                     </Link>
                   </li>
                 );

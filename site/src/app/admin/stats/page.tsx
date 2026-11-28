@@ -25,7 +25,7 @@ export default function StatsPage() {
 
   useEffect(() => {
     loadNav().then((n) => {
-      const m = new Map<string, string>([["/", "Home page"], ["/topics", "All topics"]]);
+      const m = new Map<string, string>([["/", "Home page"], ["/topics", "All topics"], ["/article/about", "About"]]);
       for (const s of n.sections) {
         m.set(`/section/${s.id}`, `Section: ${s.title}`);
         for (const i of s.items) m.set(`/article/${i.slug}`, i.title);

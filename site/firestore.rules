@@ -25,6 +25,11 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Comments: visitors post through the server (/api/comments); only admins read or change them here.
+    match /comments/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Visitor counts: written only by the server (/api/track), read only by admins.
     match /stats/{day} {
       allow read: if isAdmin();

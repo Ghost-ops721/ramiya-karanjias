@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleBody } from "@/components/ArticleBody";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { Comments } from "@/components/Comments";
 import { CtaBar } from "@/components/CtaBar";
+import { getApprovedComments } from "@/lib/comments";
 import { getArticle, getArticleSlugs } from "@/lib/content";
 import { breadcrumbsForSlug, findSectionForSlug } from "@/lib/nav-data";
 import { getSiteSettings } from "@/lib/site-data";
@@ -30,10 +32,11 @@ export default async function ArticlePage({ params }: Props) {
   const article = await getArticle(slug);
   if (!article) notFound();
 
-  const [section, crumbs, settings] = await Promise.all([
+  const [section, crumbs, settings, comments] = await Promise.all([
     findSectionForSlug(slug),
     breadcrumbsForSlug(slug),
     getSiteSettings(),
+    getApprovedComments(slug),
   ]);
 
   return (
@@ -56,6 +59,7 @@ export default async function ArticlePage({ params }: Props) {
               contactAddress={settings.contact.address}
             />
           </div>
+          <Comments slug={slug} title={article.title} initial={comments} />
         </article>
 
         <aside className="lg:pt-2">

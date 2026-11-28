@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminHref, siteHref, timeAgo } from "@/components/admin/AdminApp";
 import { useAdminAuth } from "@/components/admin/AdminAuthProvider";
-import { listArticles, listRevisions, loadNav, loadStats, type AdminArticle } from "@/components/admin/saveContent";
+import { listArticles, listRevisions, loadNav, loadStats, pendingCommentCount, type AdminArticle } from "@/components/admin/saveContent";
 import { DailyBars } from "@/components/admin/StatsCharts";
 import { lastDays, type DayStats } from "@/lib/stats";
 import { btnOutline, btnSolid } from "@/lib/buttons";
@@ -18,6 +18,7 @@ export default function DashboardPage() {
   const [activity, setActivity] = useState<RevisionDoc[]>([]);
   const [error, setError] = useState(false);
   const [stats, setStats] = useState<DayStats[] | null>(null);
+  const [waiting, setWaiting] = useState<number | null>(null);
 
   useEffect(() => {
     Promise.all([listArticles(), loadNav(), listRevisions(10)])
@@ -31,6 +32,7 @@ export default function DashboardPage() {
         setError(true);
       });
     loadStats(lastDays(14)).then(setStats).catch(console.error);
+    pendingCommentCount().then(setWaiting).catch(console.error);
   }, []);
 
   const count = (f: (a: AdminArticle) => boolean) => articles?.filter(f).length ?? "…";
@@ -65,6 +67,7 @@ export default function DashboardPage() {
             <Stat n={count((a) => !a.published && !a.trashed)} label="Drafts" href="/articles?status=draft" />
             <Stat n={sections.length || "…"} label="Sections" href="/sections" />
             <Stat n={count((a) => a.trashed)} label="In trash" href="/articles?status=trash" />
+            <Stat n={waiting ?? "…"} label="Comments waiting" href="/comments" />
           </ul>
         </Card>
 
