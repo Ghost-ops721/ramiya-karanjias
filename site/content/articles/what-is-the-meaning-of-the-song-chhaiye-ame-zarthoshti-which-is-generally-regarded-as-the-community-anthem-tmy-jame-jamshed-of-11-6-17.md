@@ -1,0 +1,11 @@
+---
+title: "What is the meaning of the song ‘Chhaiye Ame Zarthoshti’, which is generally regarded as the community anthem? (TMY – Jame Jamshed of 11-6-17)"
+source: "https://ramiyarkaranjia.com/2017/07/01/what-is-the-meaning-of-the-song-chhaiye-ame-zarthoshti-which-is-generally-regarded-as-the-community-anthem-tmy-jame-jamshed-of-11-6-17/"
+slug: "what-is-the-meaning-of-the-song-chhaiye-ame-zarthoshti-which-is-generally-regarded-as-the-community-anthem-tmy-jame-jamshed-of-11-6-17"
+---
+
+1.  The song Chhaiye Ame Zarhtoshti is based on an English tune “Blue bell” composed by Theodore F. Morse in 1904. Later that tune was adapted in a song for a Parsi play. It has four verses and a chorus. The Gujarati song was written by poet Firoz Batliwala. His first name appears as the last word of the last line of the lat stanza of the song.
+2.  The first verse of the song eulogises the characteristics of good Zoroastrians who live with dignity as friends of the whole world. Though being just a handful, they adorn the whole world, and hence all men and women are expected to sing its praises.
+3.  The 2nd stanza talks about the world famous Zoroastrian virtue of charity. It praises the Parsis as active and efficient who did not forsake their religion even amidst great calamities, which in fact was their secret of receiving God’s help. The 3rd stanza is about education among Parsis girls, which brings out the best in them. It is a combination of skills and goodness, which helps keep her family happy. Even her sense of dress is well appreciated in the world, and these qualities make them proud ladies of this Community.
+4.  The last stanza lauds the faithfulness of the Parsis to their rulers. The Parsis would fight like lions for their country. They would be grateful to their benefactors and sympathetic to a right cause. The poet Firoz says that the community is happy today because of its sterling qualities.
+5.  The chorus is the most powerful and meaning full verse of all. It talks about the world famous Kayani lineage (Guj. tokham) of the Parsis is the cause of their virtues, and which has led them to prosperity. The poet exhorts the Parsi Community to always maintain its strength and vigour and remain prosperous.

@@ -1,4 +1,5 @@
 export const site = {
+  url: "https://ramiyarkaranjia.com",
   name: "Ramiyar Karanjia",
   tagline:
     "Zoroastrian religion, Avesta & Pahlavi, Iranian history, prayers, rituals, and the Shahnameh - written for clear reading.",

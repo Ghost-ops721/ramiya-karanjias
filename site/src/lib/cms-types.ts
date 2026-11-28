@@ -53,6 +53,7 @@ export type RevisionDoc = {
 
 export function excerptFrom(body: string, title: string): string {
   const plain = body
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/^#+\s.*$/gm, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/[*_`]/g, "")

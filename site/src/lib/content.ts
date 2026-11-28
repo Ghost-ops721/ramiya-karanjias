@@ -52,12 +52,15 @@ function mapDoc(
     excerpt?: unknown;
   },
 ): Article {
+  const title = String(data.title ?? slug);
+  const content = String(data.content ?? "");
   return {
     slug: String(data.slug ?? slug),
-    title: String(data.title ?? slug),
+    title,
     source: data.source ? String(data.source) : undefined,
-    content: String(data.content ?? ""),
-    excerpt: String(data.excerpt ?? ""),
+    content,
+    // Recomputed, not read from the doc: excerpts stored by older saves contain image markdown.
+    excerpt: excerptFrom(content, title),
   };
 }
 

@@ -8,7 +8,13 @@ import { EditableBlock } from "@/components/admin/EditableBlock";
 import { InlineArea, InlineText } from "@/components/admin/InlineEdit";
 import { useAdminAuth } from "@/components/admin/AdminAuthProvider";
 import { useEditMode } from "@/components/admin/EditModeProvider";
-import { patchNav } from "@/components/admin/saveContent";
+import {
+  freeArticleSlug,
+  patchNav,
+  saveArticleDoc,
+} from "@/components/admin/saveContent";
+import { useRouter } from "next/navigation";
+import { btnOutline } from "@/lib/buttons";
 import { useRevalidateAfterSave } from "@/components/admin/useAdminFetch";
 import type { Article } from "@/lib/content";
 import type { NavItem } from "@/lib/nav";
@@ -22,12 +28,15 @@ type Props = {
 
 export function EditableSection({ sectionId, articles }: Props) {
   const { user } = useAdminAuth();
-  const { settings, sections, activeBlockId } = useEditMode();
+  const { settings, sections, activeBlockId, setActiveBlockId } = useEditMode();
   const revalidate = useRevalidateAfterSave();
+  const router = useRouter();
   const section = sections.find((s) => s.id === sectionId);
 
   const [title, setTitle] = useState(section?.title ?? "");
   const [blurb, setBlurb] = useState(section?.blurb ?? "");
+  const [newTitle, setNewTitle] = useState("");
+  const [newText, setNewText] = useState("");
 
   useEffect(() => {
     if (!section) return;
@@ -134,6 +143,68 @@ export function EditableSection({ sectionId, articles }: Props) {
           </li>
         ))}
       </ol>
+
+      {user ? (
+        <div className="mt-8">
+          <EditableBlock
+            id="new-article"
+            label="add a new article"
+            onSave={async () => {
+              const t = newTitle.trim();
+              if (!t || !newText.trim()) throw new Error("Title and text are required");
+              const email = user.email || user.uid;
+              const slug = await freeArticleSlug(t);
+              await saveArticleDoc(slug, { title: t, content: newText, source: "" }, email);
+              // ponytail: new articles go to the top of the section (newest first, like the series lists).
+              const { sections: next } = await patchNav(
+                (current) => ({
+                  sections: current.map((s) =>
+                    s.id === sectionId
+                      ? { ...s, items: [{ title: t, slug }, ...s.items] }
+                      : s,
+                  ),
+                }),
+                email,
+              );
+              await revalidate({ slug, paths: ["/", "/topics", `/section/${sectionId}`] });
+              setNewTitle("");
+              setNewText("");
+              router.push(`/article/${slug}`);
+              return { sections: next };
+            }}
+            editor={
+              <div>
+                <p className="kicker mb-3">New article in “{section.title}”</p>
+                <InlineText
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="Title"
+                  aria-label="New article title"
+                  className="font-display text-[clamp(1.6rem,3.5vw,2.3rem)] text-ink"
+                />
+                <InlineArea
+                  value={newText}
+                  onChange={(e) => setNewText(e.target.value)}
+                  placeholder="Write or paste the article text here…"
+                  aria-label="New article text"
+                  rows={16}
+                  className="mt-6 min-h-64 text-[1.12rem] leading-relaxed text-ink"
+                />
+              </div>
+            }
+          >
+            {activeBlockId === null ? (
+              <button
+                type="button"
+                onClick={() => setActiveBlockId("new-article")}
+                className={`${btnOutline} text-lg px-5 py-3`}
+              >
+                + Add a new article to this section
+              </button>
+            ) : null}
+          </EditableBlock>
+        </div>
+      ) : null}
 
       <div className="mt-10">
         <CtaBar

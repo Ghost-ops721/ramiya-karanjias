@@ -22,7 +22,7 @@ import type {
 } from "@/lib/cms-types";
 import type { Section } from "@/lib/nav";
 import { normalizeTheme } from "@/lib/theme";
-import { excerptFrom, normalizeMarkdown } from "@/lib/cms-types";
+import { excerptFrom, normalizeMarkdown, slugify } from "@/lib/cms-types";
 
 function liveDocRef(kind: RevisionKind, targetId: string) {
   const db = clientDb();
@@ -229,6 +229,15 @@ export async function saveArticleDoc(
     },
     { merge: true },
   );
+}
+
+/** URL slug for a new article that doesn't collide with an existing one. */
+export async function freeArticleSlug(title: string): Promise<string> {
+  const base = slugify(title) || "article";
+  for (let n = 1; ; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    if (!(await getDoc(doc(clientDb(), "articles", slug))).exists()) return slug;
+  }
 }
 
 function toDate(value: unknown): Date | null {
