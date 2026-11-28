@@ -1,6 +1,6 @@
 // Self-check for src/lib/stats-filter.ts. Run: npx tsx scripts/check-stats-filter.ts
 import assert from "assert";
-import { viewDay } from "../src/lib/stats-filter";
+import { OLDER, viewDay } from "../src/lib/stats-filter";
 
 const day = {
   day: "2026-11-28",
@@ -39,4 +39,14 @@ assert.deepEqual(m.countries, { US: 1 });
 
 // Page filter.
 assert.equal(viewDay(day, { page: "/" }, sectionOf).views, 2);
+// Visits from before combos were recorded land in one OLDER row, so lists add up to the total.
+const mixed = { ...day, views: 9, countries: { IN: 6, US: 3 }, refs: { "(direct)": 3, "google.com": 1 } };
+const mv = viewDay(mixed, {}, sectionOf);
+assert.equal(mv.views, 9);
+assert.equal(mv.countries[OLDER], 3);
+assert.equal(mv.devices[OLDER], 3);
+assert.equal(Object.values(mv.pages).reduce((a, b) => a + b, 0), 9);
+assert.equal(mv.refs[OLDER], 1);
+// Filtering never includes the OLDER row.
+assert.equal(viewDay(mixed, { country: "IN" }, sectionOf).countries[OLDER], undefined);
 console.log("stats-filter OK");

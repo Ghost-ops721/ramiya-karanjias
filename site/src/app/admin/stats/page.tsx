@@ -5,10 +5,14 @@ import { BarList, DailyBars, sumMaps } from "@/components/admin/StatsCharts";
 import { loadNav, loadStats } from "@/components/admin/saveContent";
 import { btnOutline, btnSolid } from "@/lib/buttons";
 import { lastDays, type DayStats } from "@/lib/stats";
-import { hasFilter, viewDay, type Filters } from "@/lib/stats-filter";
+import { OLDER, hasFilter, viewDay, type Filters } from "@/lib/stats-filter";
 
 const RANGES = [7, 30, 90] as const;
 const DEVICES: Record<string, string> = { mobile: "Phone", tablet: "Tablet", desktop: "Computer" };
+const OLDER_LABEL = "Before details were recorded";
+/** A list row: the OLDER bucket gets a plain label and can't be clicked to filter. */
+const row = (key: string, label: (k: string) => string, v: number): [string, number, string?] =>
+  key === OLDER ? [OLDER_LABEL, v] : [label(key), v, key];
 const regionName = (() => {
   try {
     const dn = new Intl.DisplayNames(["en"], { type: "region" });
@@ -175,31 +179,34 @@ export default function StatsPage() {
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <Card title="Most read">
-              <BarList rows={sumMaps(cur, "pages").map(([p, v]) => [nav.titles.get(p) ?? p, v, p])} onPick={(page) => set({ page })} />
+              <BarList rows={sumMaps(cur, "pages").map(([p, v]) => row(p, (k) => nav.titles.get(k) ?? k, v))} onPick={(page) => set({ page })} />
             </Card>
             <Card title="Sections">
               <BarList
                 rows={[
                   ...sumMaps(cur, "pages").reduce((m, [p, v]) => {
-                    const s = sectionOf(p);
-                    if (s) m.set(s, (m.get(s) ?? 0) + v);
+                    // Pages outside any section (home, topics, About) are grouped so the list adds up.
+                    const s = p === OLDER ? OLDER : (sectionOf(p) ?? "__other");
+                    m.set(s, (m.get(s) ?? 0) + v);
                     return m;
                   }, new Map<string, number>()),
-                ].map(([s, v]) => [nav.sections.find(([id]) => id === s)?.[1] ?? s, v, s])}
+                ].map(([s, v]) =>
+                  s === "__other" ? (["Home page & other pages", v] as [string, number]) : row(s, (k) => nav.sections.find(([id]) => id === k)?.[1] ?? k, v),
+                )}
                 onPick={(section) => set({ section, page: undefined })}
               />
             </Card>
             <Card title="Countries">
-              <BarList rows={sumMaps(cur, "countries").map(([c, v]) => [regionName(c), v, c])} onPick={(country) => set({ country })} />
+              <BarList rows={sumMaps(cur, "countries").map(([c, v]) => row(c, regionName, v))} onPick={(country) => set({ country })} />
             </Card>
             <Card title="Devices">
-              <BarList rows={sumMaps(cur, "devices").map(([d, v]) => [DEVICES[d] ?? d, v, d])} onPick={(device) => set({ device })} empty="Recorded from today on." />
+              <BarList rows={sumMaps(cur, "devices").map(([d, v]) => row(d, (k) => DEVICES[k] ?? k, v))} onPick={(device) => set({ device })} />
             </Card>
             <Card title={f.page || f.section ? "Where visits came from (all pages)" : "Where visits came from"}>
-              <BarList rows={sumMaps(cur, "refs").map(([h, v]) => [h === "(direct)" ? "Typed the address / bookmark" : h, v])} />
+              <BarList rows={sumMaps(cur, "refs").map(([h, v]) => [h === OLDER ? OLDER_LABEL : h === "(direct)" ? "Typed the address / bookmark" : h, v])} />
             </Card>
             <Card title="Clicks (audio, email, outside links)">
-              <BarList rows={sumMaps(cur, "events")} empty="No clicks yet." />
+              <BarList rows={sumMaps(cur, "events").map(([e, v]) => [e === OLDER ? OLDER_LABEL : e, v])} empty="No clicks yet." />
             </Card>
           </div>
 
