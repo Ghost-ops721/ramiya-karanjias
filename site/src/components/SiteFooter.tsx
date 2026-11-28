@@ -35,7 +35,13 @@ export function SiteFooter({
               <Link href="/article/books-on-zoroastrian-religion">Books</Link>
             </li>
             <li>
+              <Link href="/newsletter">Get new articles by email</Link>
+            </li>
+            <li>
               <a href={`mailto:${contactEmail}`}>Email {contactEmail}</a>
+            </li>
+            <li>
+              <Link href="/privacy">Privacy notice</Link>
             </li>
           </ul>
         </div>

@@ -99,6 +99,7 @@ function CommentForm({
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shownAt = useRef(0);
@@ -106,13 +107,14 @@ function CommentForm({
 
   useEffect(() => {
     shownAt.current = Date.now();
-    // Remember the visitor's name/email on this device, like WordPress's "save my details".
+    // Name/email are kept on this device only if the visitor ticked "Remember me" (opt-in).
     /* eslint-disable react-hooks/set-state-in-effect -- localStorage only exists after hydration */
     try {
       const n = localStorage.getItem("rk-comment-name");
       const m = localStorage.getItem("rk-comment-email");
       if (n) setName(n);
       if (m) setEmail(m);
+      if (n || m) setRemember(true);
     } catch {}
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -130,8 +132,13 @@ function CommentForm({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not post your comment. Please try again.");
       try {
-        localStorage.setItem("rk-comment-name", name);
-        localStorage.setItem("rk-comment-email", email);
+        if (remember) {
+          localStorage.setItem("rk-comment-name", name);
+          localStorage.setItem("rk-comment-email", email);
+        } else {
+          localStorage.removeItem("rk-comment-name");
+          localStorage.removeItem("rk-comment-email");
+        }
       } catch {}
       onPosted({ id: data.id ?? String(Date.now()), parent, name, text, createdAt: new Date().toISOString(), isAuthor: false, pending: true });
       setText("");
@@ -164,6 +171,14 @@ function CommentForm({
           <input required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={field} />
         </label>
       </div>
+      <label className="mt-3 flex items-start gap-2 text-[0.98rem] text-ink-soft">
+        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-1 h-4 w-4" />
+        Remember my name and email on this device for my next comment.
+      </label>
+      <p className="mt-2 text-[0.92rem] text-ink-soft">
+        Your name and comment are shown publicly once approved. Your email is used only to reply to you about your comment and is never
+        shown or shared. You can ask for your comment to be removed at any time. <a href="/privacy" className="text-link underline">Privacy notice</a>
+      </p>
       {/* Hidden from people; bots fill it in. */}
       <input ref={trap} name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
       {error ? <p className="mt-3 text-[1rem] font-semibold text-accent">{error}</p> : null}

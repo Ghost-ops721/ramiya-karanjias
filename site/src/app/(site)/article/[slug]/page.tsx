@@ -59,6 +59,12 @@ export default async function ArticlePage({ params }: Props) {
               contactAddress={settings.contact.address}
             />
           </div>
+          <p className="mt-8 border-l-4 border-[var(--btn,var(--ink))] bg-paper-deep/40 px-4 py-3 text-[1.1rem] text-ink">
+            Want new articles by email?{" "}
+            <Link href="/newsletter" className="font-semibold">
+              Subscribe to the newsletter →
+            </Link>
+          </p>
           <Comments slug={slug} title={article.title} initial={comments} />
         </article>
 
