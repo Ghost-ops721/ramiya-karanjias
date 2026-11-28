@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { upload } from "@vercel/blob/client";
 import { useEffect, useRef, useState } from "react";
 import { ArticleBody } from "@/components/ArticleBody";
 import { adminHref, siteHref, timeAgo, useToast, useUnsavedWarning } from "@/components/admin/AdminApp";
@@ -46,7 +47,7 @@ export default function ArticleEditorPage() {
   const router = useRouter();
   const toast = useToast();
   const revalidate = useRevalidateAfterSave();
-  const { user } = useAdminAuth();
+  const { user, getIdToken } = useAdminAuth();
   const textRef = useRef<HTMLTextAreaElement>(null);
   const localKey = `admin-draft:${slug}`;
 
@@ -59,6 +60,8 @@ export default function ArticleEditorPage() {
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [picOpen, setPicOpen] = useState(false);
+  const [uploading, setUploading] = useState<number | null>(null); // percent while a picture uploads
 
   useEffect(() => {
     Promise.all([isNew ? null : getAdminArticle(slug), loadNav()]).then(([doc, n]) => {
@@ -175,6 +178,39 @@ export default function ArticleEditorPage() {
       el.focus();
       el.setSelectionRange(selA, selB);
     });
+  }
+
+  /** Insert text at the cursor in the writing box. */
+  function insertAtCursor(text: string) {
+    const el = textRef.current;
+    const at = el?.selectionStart ?? f.content.length;
+    setF((prev) => ({ ...prev, content: prev.content.slice(0, at) + text + prev.content.slice(at) }));
+    requestAnimationFrame(() => el?.focus());
+  }
+
+  /** Upload a picture from the computer: shrunk to web size first, then stored in Vercel Blob. */
+  async function uploadPicture(file: File) {
+    setPicOpen(false);
+    setMsg(null);
+    try {
+      const caption = prompt("A short description of the picture (optional, helps visually impaired readers):") ?? "";
+      setUploading(0);
+      const body = await shrinkForWeb(file);
+      const name = file.name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9-]+/gi, "-").toLowerCase().slice(0, 60) || "picture";
+      const ext = body.type === "image/jpeg" ? "jpg" : file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const blob = await upload(`articles/${isNew ? "new" : slug}/${name}.${ext}`, body, {
+        access: "public",
+        handleUploadUrl: "/api/upload",
+        clientPayload: (await getIdToken()) ?? "",
+        onUploadProgress: ({ percentage }) => setUploading(Math.round(percentage)),
+      });
+      insertAtCursor(`\n\n![${caption.replace(/[\[\]]/g, "")}](${blob.url})\n\n`);
+    } catch (err) {
+      console.error(err);
+      setMsg("The picture could not be uploaded. Please try again, or use a picture's web address.");
+    } finally {
+      setUploading(null);
+    }
   }
 
   function addLink(image: boolean) {
@@ -321,10 +357,23 @@ export default function ArticleEditorPage() {
             <button type="button" className={tool} onClick={() => addLink(false)}>
               Link
             </button>
-            <button type="button" className={tool} onClick={() => addLink(true)}>
+            <button type="button" className={tool} aria-expanded={picOpen} onClick={() => setPicOpen((v) => !v)}>
               Picture
             </button>
           </div>
+          {picOpen ? (
+            <div className="mb-2 flex flex-wrap items-center gap-3 border border-rule bg-paper-deep/40 p-3">
+              <label className={`${btnSolid} cursor-pointer px-4 py-2`}>
+                Upload from this computer
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => e.target.files?.[0] && void uploadPicture(e.target.files[0])} />
+              </label>
+              <button type="button" className={`${btnOutline} px-4 py-2`} onClick={() => { setPicOpen(false); addLink(true); }}>
+                Use a picture&apos;s web address
+              </button>
+              <span className="text-[0.95rem] text-ink-soft">The picture is added where the cursor is.</span>
+            </div>
+          ) : null}
+          {uploading !== null ? <p className="mb-2 font-semibold text-ink">Uploading picture… {uploading}%</p> : null}
           <textarea
             ref={textRef}
             value={f.content}
@@ -380,4 +429,20 @@ export default function ArticleEditorPage() {
       </div>
     </div>
   );
+}
+
+/** Photos from phones/cameras are huge: shrink to at most 1600px wide (JPEG) so pages stay fast. GIFs and small files go as they are. */
+async function shrinkForWeb(file: File): Promise<Blob> {
+  if (file.type === "image/gif") return file;
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+  if (scale === 1 && file.size < 600_000) return file;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff"; // transparent PNG areas become white rather than black
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("resize failed"))), "image/jpeg", 0.85));
 }
