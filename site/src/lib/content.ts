@@ -67,8 +67,9 @@ function mapDoc(
 export async function getArticleSlugs(): Promise<string[]> {
   if (isFirebaseConfigured()) {
     try {
-      const snap = await adminDb().collection("articles").select().get();
-      if (!snap.empty) return snap.docs.map((d) => d.id);
+      const snap = await adminDb().collection("articles").select("published").get();
+      // Published only: drafts/trash stay out of the sitemap and static params.
+      if (!snap.empty) return snap.docs.filter((d) => d.get("published") !== false).map((d) => d.id);
     } catch (err) {
       console.error("Firestore getArticleSlugs failed, falling back to files:", err);
     }

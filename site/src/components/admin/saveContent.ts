@@ -20,8 +20,9 @@ import type {
   RevisionKind,
   SiteSettings,
 } from "@/lib/cms-types";
-import type { Section } from "@/lib/nav";
+import { homeFeatured as fallbackFeatured, type Section } from "@/lib/nav";
 import { normalizeTheme } from "@/lib/theme";
+import { site as fallbackSite, linkWords as fallbackLinkWords } from "@/lib/site-static";
 import { excerptFrom, normalizeMarkdown, slugify } from "@/lib/cms-types";
 
 function liveDocRef(kind: RevisionKind, targetId: string) {
@@ -65,18 +66,19 @@ export type SiteSettingsPatch = {
   theme?: SiteSettings["theme"];
 };
 
+/** Same fallbacks as the public site (lib/site-data), so the admin shows what visitors see. */
 function settingsFromDoc(data: DocumentData | undefined): SiteSettings {
   return {
-    name: String(data?.name ?? ""),
-    tagline: String(data?.tagline ?? ""),
+    name: String(data?.name ?? fallbackSite.name),
+    tagline: String(data?.tagline ?? fallbackSite.tagline),
     contact: {
-      name: String(data?.contact?.name ?? ""),
-      email: String(data?.contact?.email ?? ""),
-      address: String(data?.contact?.address ?? ""),
+      name: String(data?.contact?.name ?? fallbackSite.contact.name),
+      email: String(data?.contact?.email ?? fallbackSite.contact.email),
+      address: String(data?.contact?.address ?? fallbackSite.contact.address),
     },
     linkWords: Array.isArray(data?.linkWords)
       ? (data!.linkWords as { label: string; href: string }[])
-      : [],
+      : [...fallbackLinkWords],
     theme: normalizeTheme(data?.theme),
   };
 }
@@ -184,51 +186,94 @@ export async function patchNav(
   return { sections, homeFeatured };
 }
 
-export async function saveNav(
-  sections: Section[],
-  homeFeatured: string[],
-  email: string,
-) {
-  return patchNav(() => ({ sections, homeFeatured }), email);
-}
-
-export async function loadHomeFeatured(): Promise<string[]> {
-  const snap = await getDoc(doc(clientDb(), "nav", "sections"));
-  if (snap.exists() && Array.isArray(snap.data()?.homeFeatured)) {
-    return snap.data()!.homeFeatured as string[];
-  }
-  return [];
-}
-
+/** Create or update an article. Drafts/trash are `published: false` (hidden from the public site). */
 export async function saveArticleDoc(
   slug: string,
-  data: { title: string; content: string; source: string },
+  data: {
+    title: string;
+    content: string;
+    source: string;
+    published?: boolean;
+    trashed?: boolean;
+    section?: string | null;
+  },
   email: string,
 ) {
   const title = data.title.trim();
   const normalized = normalizeMarkdown(data.content);
 
-  await snapshotBeforeWrite(
-    "article",
-    slug,
-    title || slug,
-    email,
-  );
+  await snapshotBeforeWrite("article", slug, title || slug, email);
 
-  await setDoc(
-    doc(clientDb(), "articles", slug),
-    {
-      slug,
-      title,
-      content: normalized,
-      excerpt: excerptFrom(normalized, title),
-      source: data.source.trim() || null,
-      published: true,
-      updatedAt: serverTimestamp(),
-      updatedBy: email,
-    },
-    { merge: true },
-  );
+  const update: Record<string, unknown> = {
+    slug,
+    title,
+    content: normalized,
+    excerpt: excerptFrom(normalized, title),
+    source: data.source.trim() || null,
+    published: data.published ?? true,
+    trashed: data.trashed ?? false,
+    updatedAt: serverTimestamp(),
+    updatedBy: email,
+  };
+  if (data.section !== undefined) update.section = data.section;
+  await setDoc(doc(clientDb(), "articles", slug), update, { merge: true });
+  articleCache = null;
+}
+
+export type AdminArticle = {
+  slug: string;
+  title: string;
+  content: string;
+  source: string;
+  published: boolean;
+  trashed: boolean;
+  /** Last section chosen in the editor; the menu is the truth for published articles. */
+  section: string | null;
+  updatedAt: Date | null;
+  updatedBy: string;
+};
+
+function toAdminArticle(slug: string, d: DocumentData): AdminArticle {
+  return {
+    slug,
+    title: String(d.title ?? slug),
+    content: String(d.content ?? ""),
+    source: String(d.source ?? ""),
+    published: d.published !== false,
+    trashed: d.trashed === true,
+    section: d.section ? String(d.section) : null,
+    updatedAt: toDate(d.updatedAt),
+    updatedBy: String(d.updatedBy ?? ""),
+  };
+}
+
+// ponytail: whole collection (~4 MB) loaded once per admin session; paginate if it grows far past ~1000 articles.
+let articleCache: AdminArticle[] | null = null;
+
+export async function listArticles(): Promise<AdminArticle[]> {
+  if (!articleCache) {
+    const snap = await getDocs(collection(clientDb(), "articles"));
+    articleCache = snap.docs.map((d) => toAdminArticle(d.id, d.data()));
+  }
+  return articleCache;
+}
+
+export async function getAdminArticle(slug: string): Promise<AdminArticle | null> {
+  const snap = await getDoc(doc(clientDb(), "articles", slug));
+  return snap.exists() ? toAdminArticle(slug, snap.data()) : null;
+}
+
+export async function loadNav(): Promise<{ sections: Section[]; homeFeatured: string[] }> {
+  const data = (await getDoc(doc(clientDb(), "nav", "sections"))).data();
+  return {
+    sections: Array.isArray(data?.sections) ? (data!.sections as Section[]) : [],
+    // Same fallback as the public home page (lib/nav-data), so admin and site always agree.
+    homeFeatured: data?.homeFeatured?.length ? (data.homeFeatured as string[]) : [...fallbackFeatured],
+  };
+}
+
+export async function loadSettings(): Promise<SiteSettings> {
+  return settingsFromDoc((await getDoc(doc(clientDb(), "settings", "site"))).data());
 }
 
 /** URL slug for a new article that doesn't collide with an existing one. */
@@ -236,6 +281,7 @@ export async function freeArticleSlug(title: string): Promise<string> {
   const base = slugify(title) || "article";
   for (let n = 1; ; n++) {
     const slug = n === 1 ? base : `${base}-${n}`;
+    if (slug === "new") continue; // reserved: /admin/articles/new is the "new article" page
     if (!(await getDoc(doc(clientDb(), "articles", slug))).exists()) return slug;
   }
 }
@@ -306,16 +352,15 @@ export async function restoreRevision(
   const label = String(rev.label ?? targetId);
 
   await snapshotBeforeWrite(kind, targetId, label, email, "rollback");
+  if (kind === "article") articleCache = null;
 
-  await setDoc(
-    liveDocRef(kind, targetId),
-    {
-      ...payload,
-      updatedAt: serverTimestamp(),
-      updatedBy: email,
-    },
-    { merge: true },
-  );
+  // Replace, not merge: the page goes back to exactly that version (fields added later are dropped).
+  await setDoc(liveDocRef(kind, targetId), {
+    ...payload,
+    updatedAt: serverTimestamp(),
+    updatedBy: email,
+  });
+
 
   const result: RestoreResult = { kind, targetId };
 

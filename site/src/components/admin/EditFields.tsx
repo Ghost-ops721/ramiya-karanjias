@@ -17,7 +17,7 @@ export function EditField({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "email" | "url";
+  type?: "text" | "email" | "url" | "password";
   rows?: number;
 }) {
   return (

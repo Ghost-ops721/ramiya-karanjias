@@ -1,8 +1,8 @@
 "use client";
 
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -18,7 +18,13 @@ function getClientApp(): FirebaseApp {
   if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
     throw new Error("Firebase client env vars are missing");
   }
-  return initializeApp(firebaseConfig);
+  const app = initializeApp(firebaseConfig);
+  // Local testing only: `firebase emulators:start` instead of live data.
+  if (process.env.NEXT_PUBLIC_FIREBASE_EMULATOR === "1") {
+    connectAuthEmulator(getAuth(app), "http://127.0.0.1:9099", { disableWarnings: true });
+    connectFirestoreEmulator(getFirestore(app), "127.0.0.1", 8080);
+  }
+  return app;
 }
 
 export function clientAuth() {

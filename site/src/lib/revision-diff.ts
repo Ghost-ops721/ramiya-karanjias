@@ -35,6 +35,8 @@ const FIELD_LABELS: Record<string, string> = {
   excerpt: "Short summary",
   source: "Source note",
   published: "Shown on the site",
+  trashed: "In the trash",
+  section: "Section (chosen in the editor)",
 };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

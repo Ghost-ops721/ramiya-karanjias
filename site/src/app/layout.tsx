@@ -1,9 +1,8 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Literata } from "next/font/google";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { SiteChrome } from "@/components/SiteChrome";
-import { getSections } from "@/lib/nav-data";
 import { getSiteSettings } from "@/lib/site-data";
+import { themeToCssVars } from "@/lib/theme";
 import "./globals.css";
 
 const literata = Literata({
@@ -29,19 +28,17 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [sections, settings] = await Promise.all([
-    getSections(),
-    getSiteSettings(),
-  ]);
+  const settings = await getSiteSettings();
 
   return (
-    <html lang="en" className={`${literata.variable} h-full`}>
+    <html
+      lang="en"
+      className={`${literata.variable} h-full`}
+      // Theme from the admin's Appearance page, applied server-side (no flash).
+      style={themeToCssVars(settings.theme!) as CSSProperties}
+    >
       <body className="flex min-h-full flex-col font-body text-ink antialiased">
-        <AdminShell settings={settings} sections={sections}>
-          <SiteChrome sections={sections} settings={settings}>
-            {children}
-          </SiteChrome>
-        </AdminShell>
+        {children}
       </body>
     </html>
   );

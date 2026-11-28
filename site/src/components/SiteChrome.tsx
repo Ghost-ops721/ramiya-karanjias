@@ -1,30 +1,15 @@
-"use client";
-
 import type { ReactNode } from "react";
-import { useEditMode } from "@/components/admin/EditModeProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import type { SiteSettings } from "@/lib/cms-types";
-import type { Section } from "@/lib/nav";
+import { getSections } from "@/lib/nav-data";
+import { getSiteSettings } from "@/lib/site-data";
 
-/** Header/footer follow live settings (including after a pencil-save). */
-export function SiteChrome({
-  sections: _serverSections,
-  settings: _serverSettings,
-  children,
-}: {
-  sections: Section[];
-  settings: SiteSettings;
-  children: ReactNode;
-}) {
-  const { settings, sections } = useEditMode();
-
+/** Public header + footer around every public page (and the 404 page). */
+export async function SiteChrome({ children }: { children: ReactNode }) {
+  const [sections, settings] = await Promise.all([getSections(), getSiteSettings()]);
   return (
     <>
-      <SiteHeader
-        sections={sections}
-        contactEmail={settings.contact.email}
-      />
+      <SiteHeader sections={sections} contactEmail={settings.contact.email} />
       <main className="flex-1">{children}</main>
       <SiteFooter
         name={settings.name}

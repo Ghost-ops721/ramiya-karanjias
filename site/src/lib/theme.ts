@@ -24,6 +24,42 @@ export const DEFAULT_THEME: SiteTheme = {
   textSize: "normal",
 };
 
+export const THEME_PRESETS: { id: string; label: string; hint: string; theme: SiteTheme }[] = [
+  { id: "classic", label: "Classic paper", hint: "The original warm newspaper look", theme: DEFAULT_THEME },
+  {
+    id: "contrast",
+    label: "High contrast",
+    hint: "Black on white, larger text: easiest to read",
+    theme: {
+      paper: "#ffffff",
+      paperDeep: "#f0f0f0",
+      ink: "#000000",
+      inkSoft: "#1f1f1f",
+      rule: "#767676",
+      accent: "#8b1a00",
+      accentSoft: "#a52a00",
+      link: "#0a3a8c",
+      textSize: "larger",
+    },
+  },
+  {
+    id: "night",
+    label: "Night",
+    hint: "Light text on dark, gentle on the eyes at night",
+    theme: {
+      paper: "#15130f",
+      paperDeep: "#211e18",
+      ink: "#f2efe8",
+      inkSoft: "#d2cbbd",
+      rule: "#4d463b",
+      accent: "#e3a57f",
+      accentSoft: "#f0bb98",
+      link: "#9fc6ee",
+      textSize: "normal",
+    },
+  },
+];
+
 export const TEXT_SIZE_LABELS: { id: TextSizePreset; label: string }[] = [
   { id: "smaller", label: "Smaller" },
   { id: "normal", label: "Normal" },

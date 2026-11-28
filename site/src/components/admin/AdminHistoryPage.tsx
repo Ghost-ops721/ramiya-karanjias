@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAdminAuth } from "@/components/admin/AdminAuthProvider";
-import { useEditMode } from "@/components/admin/EditModeProvider";
+import { useToast } from "@/components/admin/AdminApp";
 import {
   listRevisions,
   loadLiveDoc,
@@ -56,10 +54,11 @@ function toInputDate(date: Date): string {
 
 /** Full history page with date filters, view, and restore. */
 export function AdminHistoryPage() {
-  const { user, loading: authLoading } = useAdminAuth();
-  const { busy, setBusy, setStatus, afterSave } = useEditMode();
+  const { user } = useAdminAuth();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const revalidate = useRevalidateAfterSave();
-  const router = useRouter();
   const [revisions, setRevisions] = useState<RevisionDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,12 +76,6 @@ export function AdminHistoryPage() {
   const viewTitleId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const viewCloseRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/admin");
-    }
-  }, [authLoading, user, router]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -190,10 +183,7 @@ export function AdminHistoryPage() {
       await revalidate(reval);
       setPendingRestore(null);
       closeView();
-      afterSave({
-        settings: result.settings,
-        sections: result.sections,
-      });
+      toast("Restored");
       await load();
     } catch (err) {
       console.error(err);
@@ -205,18 +195,10 @@ export function AdminHistoryPage() {
     }
   }
 
-  if (authLoading || !user) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-[1.15rem] text-ink-soft sm:px-6">
-        {authLoading ? "Checking sign-in…" : "Taking you to sign in…"}
-      </div>
-    );
-  }
-
   const hasDateFilter = Boolean(fromDate || toDate);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className="max-w-3xl">
       <p className="kicker mb-2">Admin</p>
       <h1 className="font-display text-3xl text-ink sm:text-4xl">History</h1>
       <p className="mt-3 text-[1.15rem] leading-relaxed text-ink-soft">
@@ -225,10 +207,9 @@ export function AdminHistoryPage() {
         back.
       </p>
 
+      {status ? <p className="mt-4 text-[1.1rem] font-semibold text-accent">{status}</p> : null}
+
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/" className={`${btnOutline} text-[1.05rem] px-4 py-2`}>
-          Back to site
-        </Link>
         <button
           type="button"
           disabled={busy || loading}

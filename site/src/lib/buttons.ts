@@ -1,8 +1,9 @@
+// Theme-aware (CSS vars from the Appearance page), so every preset keeps readable buttons.
 export const btnSolid =
-  "inline-flex items-center justify-center rounded-sm border-2 border-[#161410] bg-[#161410] px-4 py-3 text-[1.05rem] font-semibold text-[#f7f4ed] no-underline hover:border-[#6b2d1a] hover:bg-[#6b2d1a] hover:text-[#f7f4ed]";
+  "inline-flex items-center justify-center rounded-sm border-2 border-ink bg-ink px-4 py-3 text-[1.05rem] font-semibold text-paper no-underline hover:border-accent hover:bg-accent hover:text-paper disabled:opacity-50";
 
 export const btnOutline =
-  "inline-flex items-center justify-center rounded-sm border-2 border-[#161410] bg-transparent px-4 py-3 text-[1.05rem] font-semibold text-[#161410] no-underline hover:border-[#6b2d1a] hover:text-[#6b2d1a]";
+  "inline-flex items-center justify-center rounded-sm border-2 border-ink bg-transparent px-4 py-3 text-[1.05rem] font-semibold text-ink no-underline hover:border-accent hover:text-accent disabled:opacity-50";
 
 export const btnSolidSm =
-  "inline-flex items-center justify-center rounded-sm border-2 border-[#161410] bg-[#161410] px-3 py-2 text-[1rem] font-semibold text-[#f7f4ed] no-underline hover:border-[#6b2d1a] hover:bg-[#6b2d1a] hover:text-[#f7f4ed]";
+  "inline-flex items-center justify-center rounded-sm border-2 border-ink bg-ink px-3 py-2 text-[1rem] font-semibold text-paper no-underline hover:border-accent hover:bg-accent hover:text-paper";

@@ -47,7 +47,7 @@ export function TopicBrowser({ topics }: { topics: TopicItem[] }) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Type a word — e.g. Navjot, prayer, Shahnameh"
         autoComplete="off"
-        className="w-full max-w-2xl border border-[#161410] bg-[#f7f4ed] px-4 py-3 text-[1.2rem] text-[#161410] outline-none ring-0 placeholder:text-[#3d3830]/70 focus:border-[#161410] focus:outline-none focus:ring-0 focus-visible:outline-none"
+        className="w-full max-w-2xl border border-ink bg-paper px-4 py-3 text-[1.2rem] text-ink outline-none ring-0 placeholder:text-ink-soft/70 focus:border-ink focus:outline-none focus:ring-0 focus-visible:outline-none"
       />
       <p className="mt-3 text-[1.1rem] text-ink-soft" aria-live="polite">
         {searching
@@ -61,7 +61,7 @@ export function TopicBrowser({ topics }: { topics: TopicItem[] }) {
             <a
               key={letter}
               href={`#letter-${letter}`}
-              className="inline-flex h-10 w-10 items-center justify-center border border-rule text-[1.05rem] font-semibold text-[#161410] no-underline hover:border-ink"
+              className="inline-flex h-10 w-10 items-center justify-center border border-rule text-[1.05rem] font-semibold text-ink no-underline hover:border-ink"
             >
               {letter}
             </a>
@@ -74,7 +74,7 @@ export function TopicBrowser({ topics }: { topics: TopicItem[] }) {
           No topics matched. Try a shorter word, or{" "}
           <button
             type="button"
-            className="font-semibold text-[#1f3d5c] underline"
+            className="font-semibold text-link underline"
             onClick={() => setQuery("")}
           >
             clear the search
@@ -95,7 +95,7 @@ export function TopicBrowser({ topics }: { topics: TopicItem[] }) {
                   <li key={topic.slug} className="text-[1.15rem]">
                     <Link
                       href={`/article/${topic.slug}`}
-                      className="font-semibold text-[#1f3d5c] no-underline hover:text-[#6b2d1a]"
+                      className="font-semibold text-link no-underline hover:text-accent"
                     >
                       {topic.title}
                     </Link>

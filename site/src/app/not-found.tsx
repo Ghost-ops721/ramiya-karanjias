@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteChrome } from "@/components/SiteChrome";
 import { btnOutline, btnSolid } from "@/lib/buttons";
 
 export const metadata: Metadata = {
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
+    <SiteChrome>
     <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
       <p className="kicker mb-3">404</p>
       <h1 className="font-display text-4xl text-ink">Page not found</h1>
@@ -23,5 +25,6 @@ export default function NotFound() {
         </Link>
       </div>
     </div>
+    </SiteChrome>
   );
 }

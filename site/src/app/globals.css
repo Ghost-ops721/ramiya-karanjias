@@ -37,7 +37,7 @@ html {
 body {
   margin: 0;
   background:
-    radial-gradient(ellipse at top, #f7f4ed 0%, var(--paper) 55%),
+    radial-gradient(ellipse at top, color-mix(in srgb, var(--paper) 85%, white) 0%, var(--paper) 55%),
     var(--paper);
   color: var(--ink);
   font-family: var(--font-body), Georgia, "Times New Roman", serif;
@@ -47,11 +47,11 @@ body {
 }
 
 ::selection {
-  background: #d9cfc0;
+  background: color-mix(in srgb, var(--accent) 25%, var(--paper));
   color: var(--ink);
 }
 
-:focus-visible:not(#topic-search):not(.admin-field):not(.inline-edit) {
+:focus-visible:not(#topic-search):not(.admin-field) {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -240,39 +240,6 @@ body {
   html {
     scroll-behavior: auto;
   }
-}
-
-/* Calm inline edit — type where the words are; focus = bottom line only */
-.inline-edit {
-  appearance: none;
-  -webkit-appearance: none;
-  border: none !important;
-  border-bottom: 1.5px solid color-mix(in srgb, var(--rule) 70%, transparent) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  -webkit-box-shadow: none !important;
-  outline: none !important;
-  caret-color: var(--ink);
-  transition: border-bottom-color 0.28s ease-in;
-}
-
-.inline-edit:hover {
-  border-bottom-color: color-mix(in srgb, var(--ink) 35%, var(--rule)) !important;
-}
-
-.inline-edit:focus,
-.inline-edit:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-  border: none !important;
-  border-bottom: 1.5px solid var(--ink) !important;
-  transition: border-bottom-color 0.28s ease-in;
-}
-
-.inline-edit:-webkit-autofill {
-  -webkit-text-fill-color: var(--ink) !important;
-  transition: background-color 99999s ease-out 0s;
 }
 
 /* Saved wink toast */

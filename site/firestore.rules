@@ -10,7 +10,8 @@ service cloud.firestore {
     }
 
     match /articles/{slug} {
-      allow read: if true;
+      // Drafts and trash (published == false) are private to admins.
+      allow read: if resource.data.published != false || isAdmin();
       allow create, update, delete: if isAdmin();
     }
 
