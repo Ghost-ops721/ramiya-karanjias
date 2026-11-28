@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminHref, siteHref, timeAgo } from "@/components/admin/AdminApp";
 import { useAdminAuth } from "@/components/admin/AdminAuthProvider";
-import { listArticles, listRevisions, loadNav, type AdminArticle } from "@/components/admin/saveContent";
+import { listArticles, listRevisions, loadNav, loadStats, type AdminArticle } from "@/components/admin/saveContent";
+import { DailyBars } from "@/components/admin/StatsCharts";
+import { lastDays, type DayStats } from "@/lib/stats";
 import { btnOutline, btnSolid } from "@/lib/buttons";
 import type { RevisionDoc } from "@/lib/cms-types";
 import type { Section } from "@/lib/nav";
@@ -15,6 +17,7 @@ export default function DashboardPage() {
   const [sections, setSections] = useState<Section[]>([]);
   const [activity, setActivity] = useState<RevisionDoc[]>([]);
   const [error, setError] = useState(false);
+  const [stats, setStats] = useState<DayStats[] | null>(null);
 
   useEffect(() => {
     Promise.all([listArticles(), loadNav(), listRevisions(10)])
@@ -27,6 +30,7 @@ export default function DashboardPage() {
         console.error(err);
         setError(true);
       });
+    loadStats(lastDays(14)).then(setStats).catch(console.error);
   }, []);
 
   const count = (f: (a: AdminArticle) => boolean) => articles?.filter(f).length ?? "…";
@@ -79,6 +83,26 @@ export default function DashboardPage() {
           ) : (
             <p className="text-ink-soft">{articles ? "Nothing yet." : "Loading…"}</p>
           )}
+        </Card>
+
+        <Card title="Visitors (last 14 days)" wide>
+          {stats ? (
+            <>
+              <p className="mb-5 text-[1.08rem] text-ink">
+                Last 7 days: <strong>{stats.slice(7).reduce((n, d) => n + d.views, 0)}</strong> page views by{" "}
+                <strong>{stats.slice(7).reduce((n, d) => n + d.visitors, 0)}</strong> visitors
+                <span className="text-ink-soft"> · the 7 days before: {stats.slice(0, 7).reduce((n, d) => n + d.views, 0)} views</span>
+              </p>
+              <DailyBars days={stats} height={120} />
+            </>
+          ) : (
+            <p className="text-ink-soft">Loading…</p>
+          )}
+          <p className="mt-3">
+            <Link href={adminHref("/stats")} className="font-semibold">
+              All stats →
+            </Link>
+          </p>
         </Card>
 
         <Card title="Activity" wide>

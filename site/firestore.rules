@@ -25,6 +25,11 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Visitor counts: written only by the server (/api/track), read only by admins.
+    match /stats/{day} {
+      allow read: if isAdmin();
+    }
+
     match /revisions/{id} {
       allow read, create, update, delete: if isAdmin();
     }

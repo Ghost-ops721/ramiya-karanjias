@@ -41,6 +41,7 @@ export function timeAgo(date: Date | null): string {
 
 const NAV = [
   { href: "/", label: "Dashboard" },
+  { href: "/stats", label: "Stats" },
   { href: "/articles", label: "Articles" },
   { href: "/sections", label: "Sections & menu" },
   { href: "/home", label: "Home page" },

@@ -4,6 +4,8 @@ import {
   addDoc,
   collection,
   doc,
+  documentId,
+  where,
   getDoc,
   getDocs,
   limit,
@@ -22,6 +24,7 @@ import type {
 } from "@/lib/cms-types";
 import { homeFeatured as fallbackFeatured, type Section } from "@/lib/nav";
 import { normalizeTheme } from "@/lib/theme";
+import type { DayStats } from "@/lib/stats";
 import { site as fallbackSite, linkWords as fallbackLinkWords } from "@/lib/site-static";
 import { excerptFrom, normalizeMarkdown, slugify } from "@/lib/cms-types";
 
@@ -184,6 +187,24 @@ export async function patchNav(
   );
 
   return { sections, homeFeatured };
+}
+
+/** Daily visitor stats for the given days (missing days come back as zeros). */
+export async function loadStats(days: string[]): Promise<DayStats[]> {
+  const snap = await getDocs(query(collection(clientDb(), "stats"), where(documentId(), ">=", days[0]), where(documentId(), "<=", days[days.length - 1])));
+  const byDay = new Map(snap.docs.map((d) => [d.id, d.data()]));
+  return days.map((day) => {
+    const d = byDay.get(day) ?? {};
+    return {
+      day,
+      views: Number(d.views ?? 0),
+      visitors: Number(d.visitors ?? 0),
+      pages: d.pages ?? {},
+      refs: d.refs ?? {},
+      countries: d.countries ?? {},
+      events: d.events ?? {},
+    };
+  });
 }
 
 /** Create or update an article. Drafts/trash are `published: false` (hidden from the public site). */
