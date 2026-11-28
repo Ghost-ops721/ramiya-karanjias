@@ -52,7 +52,7 @@ export default function AppearancePage() {
     setBusy(true);
     try {
       await saveSiteSettings({ theme }, user?.email || user?.uid || "admin");
-      await revalidate({ paths: ["/"] });
+      await revalidate({ all: true });
       setSaved(theme);
       toast("Saved: the whole site now uses this look");
     } catch (err) {

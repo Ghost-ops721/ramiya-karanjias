@@ -1,3 +1,4 @@
+import { cache } from "react";
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
@@ -77,7 +78,8 @@ export async function getArticleSlugs(): Promise<string[]> {
   return getFsSlugs();
 }
 
-export async function getArticle(slug: string): Promise<Article | null> {
+/** Cached per request: generateMetadata and the page share one read. */
+export const getArticle = cache(async (slug: string): Promise<Article | null> => {
   if (isFirebaseConfigured()) {
     try {
       const doc = await adminDb().collection("articles").doc(slug).get();
@@ -91,28 +93,7 @@ export async function getArticle(slug: string): Promise<Article | null> {
     }
   }
   return fromFs(slug);
-}
-
-export async function getAllArticles(): Promise<Article[]> {
-  if (isFirebaseConfigured()) {
-    try {
-      const snap = await adminDb().collection("articles").get();
-      if (!snap.empty) {
-        return snap.docs
-          .filter((d) => d.data().published !== false)
-          .map((d) => mapDoc(d.id, d.data()))
-          .sort((a, b) => a.title.localeCompare(b.title));
-      }
-    } catch (err) {
-      console.error("Firestore getAllArticles failed, falling back to files:", err);
-    }
-  }
-  const slugs = getFsSlugs();
-  return slugs
-    .map((slug) => fromFs(slug)!)
-    .filter(Boolean)
-    .sort((a, b) => a.title.localeCompare(b.title));
-}
+});
 
 export async function getArticlesBySlugs(
   slugs: readonly string[],

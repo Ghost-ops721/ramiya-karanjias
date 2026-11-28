@@ -27,7 +27,7 @@ export async function adminFetch(
 /** Cache bust after a successful Firestore write — never fail the save itself. */
 export async function revalidateAfterSave(
   getIdToken: () => Promise<string | null>,
-  body: { paths?: string[]; slug?: string },
+  body: { paths?: string[]; slug?: string; all?: boolean },
 ) {
   try {
     await adminFetch(getIdToken, "/api/revalidate", {
@@ -47,6 +47,6 @@ export function useAdminFetch() {
 
 export function useRevalidateAfterSave() {
   const { getIdToken } = useAdminAuth();
-  return (body: { paths?: string[]; slug?: string }) =>
+  return (body: { paths?: string[]; slug?: string; all?: boolean }) =>
     revalidateAfterSave(getIdToken, body);
 }

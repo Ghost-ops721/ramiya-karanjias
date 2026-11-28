@@ -120,11 +120,18 @@ export default function ArticleEditorPage() {
         return placeInNav(current, s, publish ? f.section : null, label);
       };
       // Only touch the menu (and History) when it actually changes.
-      if (JSON.stringify(menuFor(nav)) !== JSON.stringify(nav)) {
+      const menuChanged = JSON.stringify(menuFor(nav)) !== JSON.stringify(nav);
+      if (menuChanged) {
         const { sections } = await patchNav((current) => ({ sections: menuFor(current) }), email);
         setNav(sections);
       }
-      await revalidate({ slug: s, paths: ["/", "/topics"] });
+      // A menu change shows on every page (section lists, sidebars); a text edit only on these.
+      const oldSection = sectionOf(nav, s)?.id;
+      await revalidate({
+        slug: s,
+        all: menuChanged,
+        paths: ["/", "/topics", ...[f.section, oldSection].filter(Boolean).map((id) => `/section/${id}`)],
+      });
       try {
         localStorage.removeItem(localKey);
       } catch {}

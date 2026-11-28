@@ -58,7 +58,7 @@ export default function SectionsPage() {
     try {
       // ponytail: last save wins over another admin's edit made in the same minutes; fine for two editors.
       const { sections: next } = await patchNav(() => ({ sections }), user?.email || user?.uid || "admin");
-      await revalidate({ paths: ["/", "/topics"] });
+      await revalidate({ all: true });
       setSaved(next);
       setSections(next);
       toast("Saved");

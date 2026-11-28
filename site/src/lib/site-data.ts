@@ -1,3 +1,4 @@
+import { cache } from "react";
 import {
   site as fallbackSite,
   linkWords as fallbackLinkWords,
@@ -8,7 +9,8 @@ import { DEFAULT_THEME, normalizeTheme } from "@/lib/theme";
 
 export type { SiteSettings };
 
-export async function getSiteSettings(): Promise<SiteSettings> {
+/** Cached per request: layout, header, metadata and page share one read. */
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   if (isFirebaseConfigured()) {
     try {
       const doc = await adminDb().collection("settings").doc("site").get();
@@ -41,4 +43,4 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     linkWords: [...fallbackLinkWords],
     theme: { ...DEFAULT_THEME },
   };
-}
+});

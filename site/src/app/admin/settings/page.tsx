@@ -35,7 +35,7 @@ export default function SettingsPage() {
     setBusy(true);
     try {
       const next = await saveSiteSettings({ contact: contact! }, user?.email || user?.uid || "admin");
-      await revalidate({ paths: ["/"] });
+      await revalidate({ all: true });
       setSaved(next.contact);
       setContact(next.contact);
       toast("Saved");

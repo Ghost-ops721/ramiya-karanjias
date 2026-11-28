@@ -16,25 +16,17 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as {
       paths?: string[];
       slug?: string;
+      /** Menu, theme or settings changed: they appear on every page. */
+      all?: boolean;
     };
 
-    const paths = new Set<string>(body.paths ?? ["/", "/topics"]);
-    if (body.slug) {
-      paths.add(`/article/${body.slug}`);
-    }
-    paths.add("/section/[section]");
+    // Targeted by default: every page refreshed costs Firestore reads on its next visit (free tier: 50k/day).
+    const paths = new Set<string>(body.paths ?? []);
+    if (body.slug) paths.add(`/article/${body.slug}`);
+    if (body.all) revalidatePath("/", "layout");
+    else for (const p of paths) revalidatePath(p);
 
-    for (const p of paths) {
-      if (p.includes("[")) {
-        revalidatePath(p, "page");
-      } else {
-        revalidatePath(p);
-      }
-    }
-    // Revalidate all section pages layout-wide
-    revalidatePath("/", "layout");
-
-    return NextResponse.json({ revalidated: true, paths: [...paths] });
+    return NextResponse.json({ revalidated: true, all: !!body.all, paths: [...paths] });
   } catch (err) {
     console.error("revalidate failed:", err);
     const message = err instanceof Error ? err.message : "Forbidden";

@@ -7,7 +7,8 @@ import { getArticlesBySlugs } from "@/lib/content";
 import { getHomeFeatured, getSections } from "@/lib/nav-data";
 import { getSiteSettings } from "@/lib/site-data";
 
-export const revalidate = 60;
+// Admin saves refresh pages instantly (api/revalidate); this hourly refresh is only a safety net.
+export const revalidate = 3600;
 
 export default async function HomePage() {
   const [homeFeatured, sections, settings] = await Promise.all([

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { TopicBrowser } from "@/components/TopicBrowser";
-import { getAllArticles } from "@/lib/content";
-import { findSectionForSlug } from "@/lib/nav-data";
+import { getSections } from "@/lib/nav-data";
 
-export const revalidate = 60;
+// Admin saves refresh pages instantly (api/revalidate); this hourly refresh is only a safety net.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "All topics",
@@ -12,14 +12,12 @@ export const metadata: Metadata = {
 };
 
 export default async function TopicsPage() {
-  const articles = await getAllArticles();
-  const topics = await Promise.all(
-    articles.map(async (article) => ({
-      slug: article.slug,
-      title: article.title,
-      section: (await findSectionForSlug(article.slug))?.title ?? null,
-    })),
-  );
+  // Built from the menu (1 read) instead of every article (260+ reads): the menu lists every published article.
+  const sections = await getSections();
+  const topics = [
+    ...sections.flatMap((s) => s.items.map((i) => ({ slug: i.slug, title: i.title, section: s.title }))),
+    { slug: "about", title: "About", section: null },
+  ];
 
   return (
     <div className="fade-mount mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">

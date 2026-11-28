@@ -1,3 +1,4 @@
+import { cache } from "react";
 import {
   sections as fallbackSections,
   homeFeatured as fallbackHomeFeatured,
@@ -8,38 +9,25 @@ import { adminDb, isFirebaseConfigured } from "@/lib/firebase-admin";
 
 export type { NavItem, Section };
 
-export async function getSections(): Promise<Section[]> {
-  if (isFirebaseConfigured()) {
-    try {
-      const doc = await adminDb().collection("nav").doc("sections").get();
-      if (doc.exists) {
-        const data = doc.data();
-        if (Array.isArray(data?.sections) && data.sections.length > 0) {
-          return data.sections as Section[];
-        }
-      }
-    } catch (err) {
-      console.error("Firestore getSections failed:", err);
-    }
+// One Firestore read of nav/sections per request, shared by header, page and breadcrumbs.
+const navDoc = cache(async () => {
+  if (!isFirebaseConfigured()) return undefined;
+  try {
+    return (await adminDb().collection("nav").doc("sections").get()).data();
+  } catch (err) {
+    console.error("Firestore nav read failed:", err);
+    return undefined;
   }
-  return fallbackSections;
+});
+
+export async function getSections(): Promise<Section[]> {
+  const data = await navDoc();
+  return Array.isArray(data?.sections) && data.sections.length > 0 ? (data.sections as Section[]) : fallbackSections;
 }
 
 export async function getHomeFeatured(): Promise<readonly string[]> {
-  if (isFirebaseConfigured()) {
-    try {
-      const doc = await adminDb().collection("nav").doc("sections").get();
-      if (doc.exists) {
-        const data = doc.data();
-        if (Array.isArray(data?.homeFeatured) && data.homeFeatured.length > 0) {
-          return data.homeFeatured as string[];
-        }
-      }
-    } catch (err) {
-      console.error("Firestore getHomeFeatured failed:", err);
-    }
-  }
-  return fallbackHomeFeatured;
+  const data = await navDoc();
+  return Array.isArray(data?.homeFeatured) && data.homeFeatured.length > 0 ? (data.homeFeatured as string[]) : fallbackHomeFeatured;
 }
 
 export async function findSectionForSlug(

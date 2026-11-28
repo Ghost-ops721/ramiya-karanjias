@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
-import { getArticleSlugs } from "@/lib/content";
 import { getSections } from "@/lib/nav-data";
 import { site } from "@/lib/site";
 
 export const revalidate = 3600; // picks up articles added in the admin
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [slugs, sections] = await Promise.all([getArticleSlugs(), getSections()]);
+  // From the menu (1 read): it lists every published article; "about" lives in the header.
+  const sections = await getSections();
+  const slugs = ["about", ...sections.flatMap((s) => s.items.map((i) => i.slug))];
   return [
     { url: site.url },
     { url: `${site.url}/topics` },

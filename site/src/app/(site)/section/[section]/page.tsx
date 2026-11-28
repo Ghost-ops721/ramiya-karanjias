@@ -9,7 +9,8 @@ import { getSiteSettings } from "@/lib/site-data";
 
 type Props = { params: Promise<{ section: string }> };
 
-export const revalidate = 60;
+// Admin saves refresh pages instantly (api/revalidate); this hourly refresh is only a safety net.
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const sections = await getSections();

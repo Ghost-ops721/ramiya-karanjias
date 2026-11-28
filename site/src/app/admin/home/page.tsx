@@ -55,7 +55,7 @@ export default function HomeEditorPage() {
       const words = h!.words.map((w) => ({ label: w.label.trim(), href: w.href.trim() })).filter((w) => w.label && w.href);
       await saveSiteSettings({ name: h!.name.trim(), tagline: h!.tagline.trim(), linkWords: words }, email);
       await patchNav((current) => ({ sections: current, homeFeatured: h!.featured }), email);
-      await revalidate({ paths: ["/"] });
+      await revalidate({ all: true });
       const next = { ...h!, words };
       setSaved(next);
       setH(next);

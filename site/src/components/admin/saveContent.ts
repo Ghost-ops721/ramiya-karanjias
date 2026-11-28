@@ -390,9 +390,7 @@ export async function restoreRevision(
 export function revalidatePathsFor(
   kind: RevisionKind,
   targetId: string,
-): { paths: string[]; slug?: string } {
-  if (kind === "article") {
-    return { slug: targetId, paths: ["/", "/topics", `/article/${targetId}`] };
-  }
-  return { paths: ["/", "/topics"] };
+): { paths?: string[]; slug?: string; all?: boolean } {
+  if (kind === "article") return { slug: targetId, paths: ["/", "/topics"] };
+  return { all: true }; // menu / settings / theme show on every page
 }

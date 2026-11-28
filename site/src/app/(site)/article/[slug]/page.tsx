@@ -10,7 +10,8 @@ import { getSiteSettings } from "@/lib/site-data";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const revalidate = 60;
+// Admin saves refresh pages instantly (api/revalidate); this hourly refresh is only a safety net.
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const slugs = await getArticleSlugs();
