@@ -138,6 +138,9 @@ function Frame({ children }: { children: ReactNode }) {
             <p className="mr-auto font-display text-[1.25rem] text-ink">
               Admin <span className="text-ink-soft">· Ramiyar Karanjia</span>
             </p>
+            <a href="/help/admin-guide.mp4" target="_blank" rel="noopener" className={`${btnSolid} px-3 py-1.5 text-[1rem]`}>
+              ▶ How to use
+            </a>
             <a href={siteHref("/")} target="_blank" rel="noopener" className="text-[1.05rem] font-semibold">
               View site ↗
             </a>
@@ -232,6 +235,11 @@ function LoginForm() {
       <p className="kicker mb-2">Admin</p>
       <h1 className="font-display text-3xl text-ink">Sign in</h1>
       <p className="mt-3 text-[1.15rem] text-ink-soft">Manage articles, sections, the home page and the look of the site.</p>
+      <p className="mt-3">
+        <a href="/help/admin-guide.mp4" target="_blank" rel="noopener" className="text-[1.1rem] font-semibold">
+          ▶ Watch the “How to use” video
+        </a>
+      </p>
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <label className="block">
           <span className="kicker">Email or username</span>

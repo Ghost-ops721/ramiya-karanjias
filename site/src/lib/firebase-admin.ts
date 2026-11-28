@@ -1,6 +1,6 @@
 import { initializeApp, getApps, cert, type App } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTPayload } from "jose";
 
 function privateKeyFromEnv(): string | undefined {
   const raw = process.env.FIREBASE_ADMIN_PRIVATE_KEY;
@@ -72,10 +72,15 @@ export async function verifyAdminIdToken(
   idToken: string,
 ): Promise<JWTPayload & { email?: string }> {
   const projectId = firebaseProjectId();
-  const { payload } = await jwtVerify(idToken, firebaseJwks, {
-    issuer: `https://securetoken.google.com/${projectId}`,
-    audience: projectId,
-  });
+  // Local Auth emulator issues unsigned tokens (as firebase-admin itself allows); never set in production.
+  const payload = process.env.FIREBASE_AUTH_EMULATOR_HOST
+    ? decodeJwt(idToken)
+    : (
+        await jwtVerify(idToken, firebaseJwks, {
+          issuer: `https://securetoken.google.com/${projectId}`,
+          audience: projectId,
+        })
+      ).payload;
 
   const email = typeof payload.email === "string" ? payload.email : undefined;
   if (!isAdminEmail(email)) {
