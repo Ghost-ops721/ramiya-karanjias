@@ -13,7 +13,7 @@ import {
 } from "react";
 import { AdminAuthProvider, useAdminAuth } from "@/components/admin/AdminAuthProvider";
 import { pendingCommentCount } from "@/components/admin/saveContent";
-import { btnOutline, btnSolid } from "@/lib/buttons";
+import { btnSolid } from "@/lib/buttons";
 
 const onAdminHost = () => typeof window !== "undefined" && window.location.hostname.startsWith("admin.");
 
@@ -40,16 +40,36 @@ export function timeAgo(date: Date | null): string {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
+// Simple line icons (24×24, stroke) for the WordPress-style menu.
+const ICONS: Record<string, string> = {
+  dashboard: "M4 13a8 8 0 1 1 16 0M12 13l4-4M3 17h18",
+  stats: "M5 20V11M10 20V5M15 20v-8M20 20V8",
+  articles: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7",
+  comments: "M4 5h16v11H9l-5 4z",
+  sections: "M4 6h16M4 12h16M4 18h10",
+  home: "M3 11l9-7 9 7M5 10v10h14V10",
+  appearance: "M14 4l6 6-9 9H5v-6zM12 6l6 6",
+  settings: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",
+  history: "M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
+};
+function Icon({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
 const NAV = [
-  { href: "/", label: "Dashboard" },
-  { href: "/stats", label: "Stats" },
-  { href: "/articles", label: "Articles" },
-  { href: "/comments", label: "Comments" },
-  { href: "/sections", label: "Sections & menu" },
-  { href: "/home", label: "Home page" },
-  { href: "/appearance", label: "Appearance" },
-  { href: "/settings", label: "Settings" },
-  { href: "/history", label: "History" },
+  { href: "/", label: "Dashboard", icon: "dashboard" },
+  { href: "/stats", label: "Stats", icon: "stats" },
+  { href: "/articles", label: "Articles", icon: "articles" },
+  { href: "/comments", label: "Comments", icon: "comments" },
+  { href: "/sections", label: "Sections & menu", icon: "sections" },
+  { href: "/home", label: "Home page", icon: "home" },
+  { href: "/appearance", label: "Appearance", icon: "appearance" },
+  { href: "/settings", label: "Settings", icon: "settings" },
+  { href: "/history", label: "History", icon: "history" },
 ];
 
 let unsaved = false;
@@ -71,7 +91,7 @@ const confirmLeave = () => !unsaved || window.confirm("You have unsaved changes.
 /** Bottom bar with Save / Undo for pages that save a whole form at once. */
 export function SaveBar({ dirty, busy, onSave, onUndo }: { dirty: boolean; busy: boolean; onSave: () => void; onUndo: () => void }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:left-60">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:left-56">
       <div className="flex items-center gap-4 sm:px-4">
         <button type="button" disabled={!dirty || busy} onClick={onSave} className={btnSolid}>
           {busy ? "Saving…" : "Save changes"}
@@ -105,10 +125,14 @@ export function AdminApp({ children }: { children: ReactNode }) {
 
 function Gate({ children }: { children: ReactNode }) {
   const { user, loading } = useAdminAuth();
-  if (loading) return <p className="mx-auto max-w-lg px-4 py-16 text-[1.15rem] text-ink-soft">Checking sign-in…</p>;
-  if (!user) return <LoginForm />;
-  return <Frame>{children}</Frame>;
+  return (
+    <div className="wp-admin flex min-h-screen flex-1 flex-col">
+      {loading ? <p className="mx-auto max-w-lg px-4 py-16 text-ink-soft">Checking sign-in…</p> : user ? <Frame>{children}</Frame> : <LoginForm />}
+    </div>
+  );
 }
+
+const barLink = "flex items-center gap-1.5 px-2 py-1 text-[0.98rem] text-[#f0f0f1] no-underline hover:text-[#72aee6]";
 
 function Frame({ children }: { children: ReactNode }) {
   const { user, logout } = useAdminAuth();
@@ -129,78 +153,75 @@ function Frame({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const notify = useCallback((msg: string) => setToast(msg), []);
+  const name = user?.email?.startsWith("ramiyark") ? "Dr. Karanjia" : user?.email;
 
   return (
     <ToastContext.Provider value={notify}>
-      <div className="flex min-h-full flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur-sm">
-          <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-            <button
-              type="button"
-              className={`${btnOutline} px-3 py-1.5 md:hidden`}
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((v) => !v)}
-            >
-              {menuOpen ? "Close" : "Menu"}
-            </button>
-            <p className="mr-auto font-display text-[1.25rem] text-ink">
-              Admin <span className="text-ink-soft">· Ramiyar Karanjia</span>
-            </p>
-            <a href="/help/admin-guide.mp4" target="_blank" rel="noopener" className={`${btnSolid} px-3 py-1.5 text-[1rem]`}>
-              ▶ How to use
-            </a>
-            <a href={siteHref("/")} target="_blank" rel="noopener" className="text-[1.05rem] font-semibold">
-              View site ↗
-            </a>
-            <span className="hidden text-[0.98rem] text-ink-soft sm:inline">{user?.email}</span>
-            <button type="button" onClick={() => void logout()} className={`${btnOutline} px-3 py-1.5 text-[1rem]`}>
-              Sign out
-            </button>
-          </div>
-        </header>
+      {/* Dark top bar, like WordPress's admin bar. */}
+      <header className="sticky top-0 z-40 flex h-12 items-center gap-1 bg-[#1d2327] px-2 sm:px-3">
+        <button type="button" className={`${barLink} md:hidden`} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+          ☰ Menu
+        </button>
+        <a href={siteHref("/")} target="_blank" rel="noopener" className={`${barLink} font-semibold`} title="View your website">
+          <Icon name="home" /> <span className="hidden sm:inline">Ramiyar Karanjia</span>
+        </a>
+        <Link href={adminHref("/comments")} className={barLink} title="Comments waiting for approval">
+          <Icon name="comments" /> {waiting}
+        </Link>
+        <Link href={adminHref("/articles/new")} className={barLink}>
+          <span className="text-[1.3rem] leading-none">+</span> New
+        </Link>
+        <span className="ml-auto" />
+        <a href="/help/admin-guide.mp4" target="_blank" rel="noopener" className={`${barLink} rounded-sm bg-[#2271b1] px-3 hover:bg-[#135e96] hover:text-white`}>
+          ▶ How to use
+        </a>
+        <span className="hidden px-2 text-[0.98rem] text-[#f0f0f1] sm:inline">Howdy, {name}</span>
+        <button type="button" onClick={() => void logout()} className={barLink}>
+          Sign out
+        </button>
+      </header>
 
-        <div className="flex flex-1">
-          <nav
-            aria-label="Admin"
-            className={`${menuOpen ? "block" : "hidden"} fixed inset-x-0 top-[3.6rem] z-30 border-b border-rule bg-paper p-4 md:sticky md:top-[4.6rem] md:block md:h-[calc(100vh-4.6rem)] md:w-60 md:shrink-0 md:self-start md:overflow-y-auto md:border-b-0 md:border-r md:p-5`}
-          >
-            <ul className="space-y-1">
-              {NAV.map((item) => {
-                const active = item.href === "/" ? here === "/" : here.startsWith(item.href);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={adminHref(item.href)}
-                      onClick={(e) => {
-                        if (!confirmLeave()) return e.preventDefault();
-                        setMenuOpen(false);
-                      }}
-                      aria-current={active ? "page" : undefined}
-                      className={`block rounded-sm px-3 py-2.5 text-[1.12rem] no-underline ${
-                        active ? "bg-ink font-semibold text-paper" : "text-ink hover:bg-paper-deep"
-                      }`}
-                    >
-                      {item.label}
-                      {item.href === "/comments" && waiting ? (
-                        <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[0.85rem] font-semibold text-paper">{waiting}</span>
-                      ) : null}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-          <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
-        </div>
+      {/* The dark menu column runs the full height of the page, like WordPress. */}
+      <div className="flex flex-1 md:bg-[linear-gradient(to_right,#1d2327_14rem,transparent_14rem)]">
+        {/* Dark side menu with icons; the current page is highlighted in WordPress blue. */}
+        <nav
+          aria-label="Admin"
+          className={`${menuOpen ? "block" : "hidden"} fixed inset-x-0 top-12 z-30 bg-[#1d2327] pb-3 md:sticky md:block md:h-[calc(100vh-3rem)] md:w-56 md:shrink-0 md:self-start md:overflow-y-auto`}
+        >
+          <ul className="pt-2">
+            {NAV.map((item) => {
+              const active = item.href === "/" ? here === "/" : here.startsWith(item.href);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={adminHref(item.href)}
+                    onClick={(e) => {
+                      if (!confirmLeave()) return e.preventDefault();
+                      setMenuOpen(false);
+                    }}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 px-4 py-2.5 text-[1.05rem] no-underline ${
+                      active ? "bg-[#2271b1] font-semibold text-white" : "text-[#f0f0f1] hover:bg-[#2c3338] hover:text-[#72aee6]"
+                    }`}
+                  >
+                    <Icon name={item.icon} />
+                    {item.label}
+                    {item.href === "/comments" && waiting ? (
+                      <span className="ml-auto rounded-full bg-[#d63638] px-2 py-0.5 text-[0.8rem] font-semibold text-white">{waiting}</span>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-6">{children}</main>
       </div>
 
       {toast ? (
-        <div className="saved-wink pointer-events-none fixed left-1/2 top-20 z-[60] -translate-x-1/2" role="status">
-          <div className="flex items-center gap-2 rounded-full border border-rule bg-paper px-5 py-2.5 text-[1.15rem] font-semibold text-ink shadow-sm">
+        <div className="saved-wink pointer-events-none fixed left-1/2 top-16 z-[60] -translate-x-1/2" role="status">
+          <div className="flex items-center gap-2 rounded-sm border-l-4 border-[#00a32a] bg-white px-5 py-2.5 text-[1.05rem] font-semibold text-ink shadow-md">
             <span>{toast}</span>
-            <span className="saved-wink-eye" aria-hidden>
-              ;)
-            </span>
           </div>
         </div>
       ) : null}
@@ -242,9 +263,10 @@ function LoginForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-12 sm:px-6">
-      <p className="kicker mb-2">Admin</p>
-      <h1 className="font-display text-3xl text-ink">Sign in</h1>
+    <div className="mx-auto w-full max-w-md px-4 py-16">
+      <p className="mb-6 text-center font-display text-[1.6rem] font-semibold text-ink">Ramiyar Karanjia</p>
+      <div className="border border-rule bg-white p-6 shadow-sm">
+      <h1 className="font-display text-2xl text-ink">Sign in</h1>
       <p className="mt-3 text-[1.15rem] text-ink-soft">Manage articles, sections, the home page and the look of the site.</p>
       <p className="mt-3">
         <a href="/help/admin-guide.mp4" target="_blank" rel="noopener" className="text-[1.1rem] font-semibold">
@@ -285,6 +307,7 @@ function LoginForm() {
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 }

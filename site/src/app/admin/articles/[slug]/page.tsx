@@ -338,7 +338,7 @@ export default function ArticleEditorPage() {
 
         <div className={tab === "preview" ? "" : "hidden lg:block"}>
           <p className="kicker mb-2">Preview: exactly as it will look on the site</p>
-          <div className="max-h-[75vh] overflow-y-auto border border-rule bg-paper p-5 sm:p-7">
+          <div className="site-preview max-h-[75vh] overflow-y-auto border border-rule bg-paper p-5 sm:p-7">
             <h1 className="font-display text-[clamp(1.9rem,4vw,2.75rem)] leading-tight text-ink">{f.title || "Title"}</h1>
             <hr className="paper-rule my-6" />
             <ArticleBody content={f.content || "*Start writing to see the preview.*"} />

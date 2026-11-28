@@ -5,6 +5,7 @@ import { EVENT_NAMES, TRACKED_PATH, istDay } from "@/lib/stats";
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|pingdom|monitor/i;
 const OWN = /(^|\.)ramiyarkaranjia\.com$|^localhost$|\.vercel\.app$/;
 const done = () => new Response(null, { status: 204 });
+const device = (ua: string) => (/iPad|Tablet/i.test(ua) ? "tablet" : /Mobi|Android|iPhone/i.test(ua) ? "mobile" : "desktop");
 
 /** Cookieless page-view / event counter → stats/{day}. Stores counts only: no IPs, no cookies. */
 export async function POST(req: Request) {
@@ -27,16 +28,26 @@ export async function POST(req: Request) {
 
   const inc = FieldValue.increment(1);
   const data: Record<string, unknown> = { day: istDay() };
+  // "country|device" prefix on combo keys lets the admin filter every chart by country and device.
+  const country = req.headers.get("x-vercel-ip-country");
+  const cc = country && /^[A-Z]{2}$/.test(country) ? country : "??";
+  const who = `${cc}|${device(ua)}`;
 
   if (typeof b.e === "string" && b.e in EVENT_NAMES) {
     const label = String(b.l ?? "").replace(/[^\w .\-()]/g, "").slice(0, 80) || "-";
-    data.events = { [`${EVENT_NAMES[b.e as keyof typeof EVENT_NAMES]} · ${label}`]: inc };
+    const key = `${EVENT_NAMES[b.e as keyof typeof EVENT_NAMES]} · ${label}`;
+    data.events = { [key]: inc };
+    data.ev = { [`${who}|${key}`]: inc };
   } else {
     const path = typeof b.p === "string" ? b.p : "";
     if (!TRACKED_PATH.test(path)) return done();
     data.views = inc;
     data.pages = { [path]: inc };
-    if (b.v === 1) data.visitors = inc;
+    data.pv = { [`${who}|${path}`]: inc };
+    if (b.v === 1) {
+      data.visitors = inc;
+      data.uv = { [who]: inc };
+    }
     // Referrer is sent only on the landing page of a visit, so this counts where visits came from.
     if (typeof b.r === "string") {
       let host = "(direct)";
@@ -45,9 +56,9 @@ export async function POST(req: Request) {
         if (h && !OWN.test(h)) host = h;
       } catch {}
       data.refs = { [host.slice(0, 80)]: inc };
+      data.lv = { [`${who}|${host.slice(0, 80)}`]: inc };
     }
-    const country = req.headers.get("x-vercel-ip-country");
-    if (country && /^[A-Z]{2}$/.test(country)) data.countries = { [country]: inc };
+    if (cc !== "??") data.countries = { [cc]: inc };
   }
 
   try {

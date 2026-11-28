@@ -130,7 +130,7 @@ export default function AppearancePage() {
         <div>
           <p className="kicker mb-2">Preview</p>
           <div
-            className="pointer-events-none select-none overflow-hidden border border-rule bg-paper pb-6 text-ink"
+            className="site-preview pointer-events-none select-none overflow-hidden border border-rule bg-paper pb-6 text-ink"
             style={{ ...(themeToCssVars(theme) as CSSProperties), fontSize: "var(--body-size)" }}
             aria-hidden
           >

@@ -5,12 +5,14 @@ import { BarList, DailyBars, sumMaps } from "@/components/admin/StatsCharts";
 import { loadNav, loadStats } from "@/components/admin/saveContent";
 import { btnOutline, btnSolid } from "@/lib/buttons";
 import { lastDays, type DayStats } from "@/lib/stats";
+import { hasFilter, viewDay, type Filters } from "@/lib/stats-filter";
 
 const RANGES = [7, 30, 90] as const;
+const DEVICES: Record<string, string> = { mobile: "Phone", tablet: "Tablet", desktop: "Computer" };
 const regionName = (() => {
   try {
     const dn = new Intl.DisplayNames(["en"], { type: "region" });
-    return (cc: string) => dn.of(cc) ?? cc;
+    return (cc: string) => (cc === "??" ? "Unknown" : (dn.of(cc) ?? cc));
   } catch {
     return (cc: string) => cc;
   }
@@ -18,19 +20,28 @@ const regionName = (() => {
 
 export default function StatsPage() {
   const [range, setRange] = useState<(typeof RANGES)[number]>(7);
-  // Previous period + this period, tagged with the range it was loaded for.
   const [data, setData] = useState<{ range: number; days: DayStats[] } | null>(null);
-  const [titles, setTitles] = useState<Map<string, string>>(new Map());
+  const [nav, setNav] = useState<{ titles: Map<string, string>; sectionOfPath: Map<string, string>; sections: [string, string][] }>({
+    titles: new Map(),
+    sectionOfPath: new Map(),
+    sections: [],
+  });
+  const [f, setF] = useState<Filters>({});
   const [error, setError] = useState(false);
 
   useEffect(() => {
     loadNav().then((n) => {
-      const m = new Map<string, string>([["/", "Home page"], ["/topics", "All topics"], ["/article/about", "About"]]);
+      const titles = new Map<string, string>([["/", "Home page"], ["/topics", "All topics"], ["/article/about", "About"]]);
+      const sectionOfPath = new Map<string, string>();
       for (const s of n.sections) {
-        m.set(`/section/${s.id}`, `Section: ${s.title}`);
-        for (const i of s.items) m.set(`/article/${i.slug}`, i.title);
+        titles.set(`/section/${s.id}`, `Section page: ${s.title}`);
+        sectionOfPath.set(`/section/${s.id}`, s.id);
+        for (const i of s.items) {
+          titles.set(`/article/${i.slug}`, i.title);
+          sectionOfPath.set(`/article/${i.slug}`, s.id);
+        }
       }
-      setTitles(m);
+      setNav({ titles, sectionOfPath, sections: n.sections.map((s) => [s.id, s.title]) });
     });
   }, []);
 
@@ -44,18 +55,47 @@ export default function StatsPage() {
   }, [range]);
 
   const all = data?.range === range ? data.days : null;
-  const cur = useMemo(() => all?.slice(range) ?? [], [all, range]);
-  const prev = useMemo(() => all?.slice(0, range) ?? [], [all, range]);
-  const total = (ds: DayStats[], k: "views" | "visitors") => ds.reduce((n, d) => n + d[k], 0);
-  const firstDay = all?.find((d) => d.views > 0)?.day;
+  const sectionOf = (p: string) => nav.sectionOfPath.get(p);
+  const view = useMemo(() => (all ?? []).map((d) => viewDay(d, f, (p) => nav.sectionOfPath.get(p))), [all, f, nav]);
+  const cur = view.slice(range);
+  const prev = view.slice(0, range);
+  const sum = (ds: typeof view, k: "views" | "visitors") => ds.reduce((n, d) => n + (d[k] ?? 0), 0);
+  const visitorsSplit = !(f.page || f.section);
+  const filtered = hasFilter(f);
+  const firstCombo = all?.find((d) => Object.keys(d.pv).length)?.day;
+
+  // Options for the filter dropdowns come from what's actually in the data.
+  const options = useMemo(() => {
+    const countries = new Set<string>();
+    const pages = new Set<string>();
+    for (const d of all ?? [])
+      for (const k of Object.keys(d.pv)) {
+        const [cc, , ...p] = k.split("|");
+        countries.add(cc);
+        pages.add(p.join("|"));
+      }
+    return {
+      countries: [...countries].sort((a, b) => regionName(a).localeCompare(regionName(b))),
+      pages: [...pages].sort((a, b) => (nav.titles.get(a) ?? a).localeCompare(nav.titles.get(b) ?? b)),
+    };
+  }, [all, nav]);
+
+  const set = (patch: Filters) => setF((x) => ({ ...x, ...patch }));
+  const chips: [keyof Filters, string][] = [
+    ["country", f.country ? regionName(f.country) : ""],
+    ["device", f.device ? DEVICES[f.device] : ""],
+    ["section", f.section ? (nav.sections.find(([id]) => id === f.section)?.[1] ?? f.section) : ""],
+    ["page", f.page ? (nav.titles.get(f.page) ?? f.page) : ""],
+  ];
+  const select = "admin-field px-3 py-2 text-[1rem]";
 
   return (
     <div className="max-w-6xl">
       <p className="kicker mb-2">Stats</p>
       <h1 className="font-display text-[2rem] text-ink">Visitors</h1>
       <p className="mt-2 max-w-3xl text-[1.05rem] text-ink-soft">
-        How many times pages were read, by how many people, and where they came from. Counted without cookies; search
-        engines and other robots are left out.
+        How many times pages were read, by how many people, from where and on what device. Click any name in the lists below
+        to see only that. Counted without cookies; robots are left out.
       </p>
 
       <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Date range">
@@ -66,16 +106,66 @@ export default function StatsPage() {
         ))}
       </div>
 
+      <div className="mt-4 grid gap-2 border border-rule bg-paper-deep/40 p-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Filters">
+        <select aria-label="Country" value={f.country ?? ""} onChange={(e) => set({ country: e.target.value || undefined })} className={select}>
+          <option value="">All countries</option>
+          {options.countries.map((c) => (
+            <option key={c} value={c}>
+              {regionName(c)}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Device" value={f.device ?? ""} onChange={(e) => set({ device: e.target.value || undefined })} className={select}>
+          <option value="">All devices</option>
+          {Object.entries(DEVICES).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Section" value={f.section ?? ""} onChange={(e) => set({ section: e.target.value || undefined, page: undefined })} className={select}>
+          <option value="">All sections</option>
+          {nav.sections.map(([id, t]) => (
+            <option key={id} value={id}>
+              {t}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Page" value={f.page ?? ""} onChange={(e) => set({ page: e.target.value || undefined })} className={select}>
+          <option value="">All pages</option>
+          {options.pages.map((p) => (
+            <option key={p} value={p}>
+              {nav.titles.get(p) ?? p}
+            </option>
+          ))}
+        </select>
+      </div>
+      {filtered ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.98rem]">
+          <span className="text-ink-soft">Showing only:</span>
+          {chips
+            .filter(([, label]) => label)
+            .map(([k, label]) => (
+              <button key={k} type="button" onClick={() => set({ [k]: undefined })} className="rounded-full border border-rule bg-paper-deep px-3 py-1 text-ink hover:border-ink" title="Remove this filter">
+                {label} ✕
+              </button>
+            ))}
+          <button type="button" onClick={() => setF({})} className="ml-1 font-semibold text-link underline">
+            Clear all filters
+          </button>
+        </div>
+      ) : null}
+
       {error ? <p className="mt-6 text-[1.1rem] text-accent">Could not load the stats. Please refresh.</p> : null}
       {!all && !error ? <p className="mt-6 text-ink-soft">Loading…</p> : null}
 
       {all ? (
         <>
           <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Tile label="Page views" value={total(cur, "views")} before={total(prev, "views")} />
-            <Tile label="Visitors" value={total(cur, "visitors")} before={total(prev, "visitors")} />
-            <Tile label="Views per day" value={Math.round(total(cur, "views") / range)} before={Math.round(total(prev, "views") / range)} />
-            <Tile label="Today so far" value={cur[cur.length - 1].views} />
+            <Tile label="Page views" value={sum(cur, "views")} before={sum(prev, "views")} />
+            {visitorsSplit ? <Tile label="Visitors" value={sum(cur, "visitors")} before={sum(prev, "visitors")} /> : <Tile label="Visitors" note="Not counted per page" />}
+            <Tile label="Views per day" value={Math.round(sum(cur, "views") / range)} before={Math.round(sum(prev, "views") / range)} />
+            <Tile label="Today so far" value={cur[cur.length - 1]?.views ?? 0} />
           </div>
 
           <section className="mt-6 border border-rule bg-paper-deep/40 p-5">
@@ -85,13 +175,28 @@ export default function StatsPage() {
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <Card title="Most read">
-              <BarList rows={sumMaps(cur, "pages").map(([p, v]) => [titles.get(p) ?? p, v])} />
+              <BarList rows={sumMaps(cur, "pages").map(([p, v]) => [nav.titles.get(p) ?? p, v, p])} onPick={(page) => set({ page })} />
             </Card>
-            <Card title="Where visits came from">
-              <BarList rows={sumMaps(cur, "refs").map(([h, v]) => [h === "(direct)" ? "Typed the address / bookmark" : h, v])} />
+            <Card title="Sections">
+              <BarList
+                rows={[
+                  ...sumMaps(cur, "pages").reduce((m, [p, v]) => {
+                    const s = sectionOf(p);
+                    if (s) m.set(s, (m.get(s) ?? 0) + v);
+                    return m;
+                  }, new Map<string, number>()),
+                ].map(([s, v]) => [nav.sections.find(([id]) => id === s)?.[1] ?? s, v, s])}
+                onPick={(section) => set({ section, page: undefined })}
+              />
             </Card>
             <Card title="Countries">
-              <BarList rows={sumMaps(cur, "countries").map(([c, v]) => [regionName(c), v])} />
+              <BarList rows={sumMaps(cur, "countries").map(([c, v]) => [regionName(c), v, c])} onPick={(country) => set({ country })} />
+            </Card>
+            <Card title="Devices">
+              <BarList rows={sumMaps(cur, "devices").map(([d, v]) => [DEVICES[d] ?? d, v, d])} onPick={(device) => set({ device })} empty="Recorded from today on." />
+            </Card>
+            <Card title={f.page || f.section ? "Where visits came from (all pages)" : "Where visits came from"}>
+              <BarList rows={sumMaps(cur, "refs").map(([h, v]) => [h === "(direct)" ? "Typed the address / bookmark" : h, v])} />
             </Card>
             <Card title="Clicks (audio, email, outside links)">
               <BarList rows={sumMaps(cur, "events")} empty="No clicks yet." />
@@ -99,8 +204,10 @@ export default function StatsPage() {
           </div>
 
           <p className="mt-6 text-[0.95rem] text-ink-soft">
-            {firstDay ? `Counting since ${new Date(`${firstDay}T12:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}. ` : "Counting has just started. "}
             Days are counted in India time.
+            {filtered && firstCombo
+              ? ` Filters cover visits from ${new Date(`${firstCombo}T12:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} on.`
+              : ""}
           </p>
         </>
       ) : null}
@@ -108,12 +215,13 @@ export default function StatsPage() {
   );
 }
 
-function Tile({ label, value, before }: { label: string; value: number; before?: number }) {
-  const change = before ? Math.round(((value - before) / before) * 100) : null;
+function Tile({ label, value, before, note }: { label: string; value?: number; before?: number; note?: string }) {
+  const change = before && value !== undefined ? Math.round(((value - before) / before) * 100) : null;
   return (
     <div className="border border-rule bg-paper-deep/40 p-4">
       <p className="text-[0.98rem] text-ink-soft">{label}</p>
-      <p className="mt-1 font-display text-[2.1rem] leading-none tabular-nums text-ink">{value.toLocaleString("en-IN")}</p>
+      <p className="mt-1 font-display text-[2.1rem] leading-none tabular-nums text-ink">{value === undefined ? "—" : value.toLocaleString("en-IN")}</p>
+      {note ? <p className="mt-2 text-[0.92rem] text-ink-soft">{note}</p> : null}
       {change !== null ? (
         <p className="mt-2 text-[0.92rem] text-ink-soft">
           {change === 0 ? "Same as" : `${change > 0 ? "▲" : "▼"} ${Math.abs(change)}% vs`} the period before

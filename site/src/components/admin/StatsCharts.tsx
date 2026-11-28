@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import type { DayStats } from "@/lib/stats";
 
 const fmtDay = (day: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(`${day}T12:00:00+05:30`).toLocaleDateString("en-IN", opts);
 
 /** Daily views as bars (one series, the site's accent). Hover/focus a day for its numbers; table below. */
-export function DailyBars({ days, height = 200 }: { days: DayStats[]; height?: number }) {
+type Day = { day: string; views: number; visitors: number | null };
+
+export function DailyBars({ days, height = 200 }: { days: Day[]; height?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...days.map((d) => d.views));
   const h = hover === null ? null : days[hover];
-  const label = (d: DayStats) =>
-    `${fmtDay(d.day, { weekday: "short", day: "numeric", month: "short" })}: ${d.views} views, ${d.visitors} visitors`;
+  const label = (d: Day) =>
+    `${fmtDay(d.day, { weekday: "short", day: "numeric", month: "short" })}: ${d.views} views${d.visitors === null ? "" : `, ${d.visitors} visitors`}`;
 
   return (
     <div>
@@ -68,7 +69,7 @@ export function DailyBars({ days, height = 200 }: { days: DayStats[]; height?: n
               <tr key={d.day} className="border-b border-rule/60">
                 <td className="py-1">{fmtDay(d.day, { weekday: "short", day: "numeric", month: "short" })}</td>
                 <td className="py-1 text-right tabular-nums">{d.views}</td>
-                <td className="py-1 text-right tabular-nums">{d.visitors}</td>
+                <td className="py-1 text-right tabular-nums">{d.visitors ?? "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -78,20 +79,37 @@ export function DailyBars({ days, height = 200 }: { days: DayStats[]; height?: n
   );
 }
 
-/** Ranked horizontal bars with the number beside each label; long tails fold into "Other". */
-export function BarList({ rows, empty = "Nothing yet.", top = 8 }: { rows: [string, number][]; empty?: string; top?: number }) {
+/** Ranked horizontal bars; long tails fold into "Other". With `onPick`, clicking a row filters by it. */
+export function BarList({
+  rows,
+  empty = "Nothing yet.",
+  top = 8,
+  onPick,
+}: {
+  rows: [label: string, value: number, key?: string][];
+  empty?: string;
+  top?: number;
+  onPick?: (key: string) => void;
+}) {
+  const [all, setAll] = useState(false);
   const sorted = [...rows].sort((a, b) => b[1] - a[1]);
-  const shown = sorted.slice(0, top);
-  const rest = sorted.slice(top).reduce((n, [, v]) => n + v, 0);
+  const shown = sorted.slice(0, all ? sorted.length : top);
+  const rest = all ? 0 : sorted.slice(top).reduce((n, [, v]) => n + v, 0);
   if (rest) shown.push(["Other", rest]);
   const max = Math.max(1, ...shown.map(([, v]) => v));
   if (!shown.length) return <p className="text-ink-soft">{empty}</p>;
   return (
     <ul className="space-y-2.5">
-      {shown.map(([label, v]) => (
+      {shown.map(([label, v, key]) => (
         <li key={label}>
           <div className="flex items-baseline justify-between gap-3 text-[1.02rem]">
-            <span className="min-w-0 truncate text-ink">{label}</span>
+            {onPick && key ? (
+              <button type="button" onClick={() => onPick(key)} title="Filter by this" className="min-w-0 truncate text-left text-link hover:underline">
+                {label}
+              </button>
+            ) : (
+              <span className="min-w-0 truncate text-ink">{label}</span>
+            )}
             <span className="tabular-nums text-ink">{v}</span>
           </div>
           <div className="mt-1 h-1.5 rounded-[4px] bg-paper-deep">
@@ -99,12 +117,19 @@ export function BarList({ rows, empty = "Nothing yet.", top = 8 }: { rows: [stri
           </div>
         </li>
       ))}
+      {sorted.length > top ? (
+        <li>
+          <button type="button" onClick={() => setAll(!all)} className="text-[0.98rem] font-semibold text-link underline">
+            {all ? "Show fewer" : `Show all ${sorted.length}`}
+          </button>
+        </li>
+      ) : null}
     </ul>
   );
 }
 
 /** Sum a per-day map field across days, e.g. pages or refs. */
-export function sumMaps(days: DayStats[], key: "pages" | "refs" | "countries" | "events"): [string, number][] {
+export function sumMaps<K extends string>(days: Record<K, Record<string, number>>[], key: K): [string, number][] {
   const out = new Map<string, number>();
   for (const d of days) for (const [k, v] of Object.entries(d[key])) out.set(k, (out.get(k) ?? 0) + Number(v));
   return [...out];

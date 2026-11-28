@@ -8,6 +8,11 @@ export type DayStats = {
   refs: Record<string, number>;
   countries: Record<string, number>;
   events: Record<string, number>;
+  /** Combos for filtering, keyed "country|device|path", "country|device" (visitors), "country|device|source", "country|device|event". */
+  pv: Record<string, number>;
+  uv: Record<string, number>;
+  lv: Record<string, number>;
+  ev: Record<string, number>;
 };
 
 /** YYYY-MM-DD in India time, the readers' (and Dr. Karanjia's) day. */

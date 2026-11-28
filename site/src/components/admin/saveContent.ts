@@ -227,13 +227,34 @@ export async function listComments(status: CommentStatus): Promise<AdminComment[
     .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
 }
 
-/** Comments waiting for approval (one cheap count query, for the menu badge). */
-export async function pendingCommentCount(): Promise<number> {
-  return (await getCountFromServer(query(commentsCol(), where("status", "==", "pending")))).data().count;
+/** Comments with a status (one cheap count query; used for badges and "At a Glance"). */
+export async function commentCount(status: CommentStatus): Promise<number> {
+  return (await getCountFromServer(query(commentsCol(), where("status", "==", status)))).data().count;
+}
+export const pendingCommentCount = () => commentCount("pending");
+
+/** Newest comments of any status, for the dashboard's Activity box. */
+export async function recentComments(n = 5): Promise<AdminComment[]> {
+  const snap = await getDocs(query(commentsCol(), orderBy("createdAt", "desc"), limit(n)));
+  return snap.docs.map((d) => {
+    const c = d.data();
+    return {
+      id: d.id,
+      slug: String(c.slug ?? ""),
+      parent: c.parent ?? null,
+      name: String(c.name ?? ""),
+      email: String(c.email ?? ""),
+      text: String(c.text ?? ""),
+      status: c.status as CommentStatus,
+      isAuthor: c.isAuthor === true,
+      createdAt: toDate(c.createdAt),
+    };
+  });
 }
 
 export const setCommentStatus = (id: string, status: CommentStatus) => updateDoc(doc(commentsCol(), id), { status });
 export const deleteComment = (id: string) => deleteDoc(doc(commentsCol(), id));
+export const updateCommentText = (id: string, text: string) => updateDoc(doc(commentsCol(), id), { text: text.trim() });
 
 /** Reply as Dr. Karanjia: published straight away, marked "Author". */
 export async function replyAsAuthor(c: { slug: string; parent: string; text: string; name: string; email: string }) {
@@ -254,6 +275,10 @@ export async function loadStats(days: string[]): Promise<DayStats[]> {
       refs: d.refs ?? {},
       countries: d.countries ?? {},
       events: d.events ?? {},
+      pv: d.pv ?? {},
+      uv: d.uv ?? {},
+      lv: d.lv ?? {},
+      ev: d.ev ?? {},
     };
   });
 }

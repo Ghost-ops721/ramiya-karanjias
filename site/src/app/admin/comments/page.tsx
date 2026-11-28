@@ -10,6 +10,7 @@ import {
   loadSettings,
   replyAsAuthor,
   setCommentStatus,
+  updateCommentText,
   type AdminComment,
   type CommentStatus,
 } from "@/components/admin/saveContent";
@@ -31,6 +32,8 @@ export default function CommentsPage() {
   const [titles, setTitles] = useState<Map<string, string>>(new Map());
   const [authorName, setAuthorName] = useState("Dr. Ramiyar P. Karanjia");
   const [replying, setReplying] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -75,6 +78,23 @@ export default function CommentsPage() {
     } catch (err) {
       console.error(err);
       alert("Could not post the reply. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveEdit(c: AdminComment) {
+    if (!editText.trim()) return;
+    setBusy(true);
+    try {
+      await updateCommentText(c.id, editText);
+      if (c.status === "approved") await revalidate({ slug: c.slug });
+      setEditing(null);
+      toast("Saved");
+      await load(tab);
+    } catch (err) {
+      console.error(err);
+      alert("Could not save. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -139,9 +159,23 @@ export default function CommentsPage() {
                 </a>
               ) : null}
             </p>
-            <p className="mt-2 whitespace-pre-wrap text-[1.08rem] leading-relaxed text-ink">{c.text}</p>
+            {editing === c.id ? (
+              <div className="mt-2">
+                <textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={4} aria-label="Edit comment" className="admin-field w-full px-3 py-2.5 text-[1.05rem]" />
+                <div className="mt-2 flex gap-2">
+                  <button type="button" disabled={busy || !editText.trim()} onClick={() => void saveEdit(c)} className={`${btnSolid} px-4 py-2`}>
+                    Save
+                  </button>
+                  <button type="button" onClick={() => setEditing(null)} className={`${btnOutline} px-4 py-2`}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 whitespace-pre-wrap text-[1.08rem] leading-relaxed text-ink">{c.text}</p>
+            )}
 
-            {replying === c.id ? (
+            {editing === c.id ? null : replying === c.id ? (
               <div className="mt-3">
                 <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={4} placeholder={`Your reply to ${c.name}…`} aria-label="Your reply" className="admin-field w-full px-3 py-2.5 text-[1.05rem]" />
                 <div className="mt-2 flex gap-2">
@@ -175,6 +209,9 @@ export default function CommentsPage() {
                     Spam
                   </button>
                 ) : null}
+                <button type="button" disabled={busy} onClick={() => { setEditing(c.id); setEditText(c.text); setReplying(null); }} className={`${btnOutline} px-4 py-2`}>
+                  Edit
+                </button>
                 <button type="button" disabled={busy} onClick={() => void act(c, "delete")} className="px-2 text-[1rem] font-semibold text-accent underline">
                   Delete
                 </button>
