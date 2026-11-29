@@ -67,6 +67,12 @@ export default function StatsPage() {
   const visitorsSplit = !(f.page || f.section);
   const filtered = hasFilter(f);
   const firstCombo = all?.find((d) => Object.keys(d.pv).length)?.day;
+  // Average over days the stats existed, not the whole range, so a new site isn't shown as quieter than it is.
+  const firstDay = all?.find((d) => d.views)?.day;
+  const perDay = (ds: typeof view) => {
+    const n = firstDay ? ds.filter((d) => d.day >= firstDay).length : 0;
+    return n ? Math.round(sum(ds, "views") / n) : 0;
+  };
 
   // Options for the filter dropdowns come from what's actually in the data.
   const options = useMemo(() => {
@@ -99,7 +105,7 @@ export default function StatsPage() {
       <h1 className="font-display text-[2rem] text-ink">Visitors</h1>
       <p className="mt-2 max-w-3xl text-[1.05rem] text-ink-soft">
         How many times pages were read, by how many people, from where and on what device. Click any name in the lists below
-        to see only that. Counted without cookies; robots are left out.
+        to see only that. Counted without cookies; robots are left out. A page counts once the reader has stayed 8 seconds and scrolled or tapped.
       </p>
 
       <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Date range">
@@ -168,7 +174,7 @@ export default function StatsPage() {
           <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Tile label="Page views" value={sum(cur, "views")} before={sum(prev, "views")} />
             {visitorsSplit ? <Tile label="Visitors" value={sum(cur, "visitors")} before={sum(prev, "visitors")} /> : <Tile label="Visitors" note="Not counted per page" />}
-            <Tile label="Views per day" value={Math.round(sum(cur, "views") / range)} before={Math.round(sum(prev, "views") / range)} />
+            <Tile label="Views per day" value={perDay(cur)} before={perDay(prev)} />
             <Tile label="Today so far" value={cur[cur.length - 1]?.views ?? 0} />
           </div>
 
