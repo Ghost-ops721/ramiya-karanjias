@@ -33,7 +33,9 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: site/package-lock.json
-      - run: npm ci
+      # ponytail: npm install, not npm ci: the lock has an invalid optional peer (fdir wants picomatch ^4, eslint tree has 2.3.2)
+      # that npm ci rejects; Vercel always built with npm install. Fix the lock when eslint-config-next is upgraded.
+      - run: npm install --no-audit --no-fund
       - name: Build (one Firestore snapshot, then static pages)
         run: npm run build
         env:
