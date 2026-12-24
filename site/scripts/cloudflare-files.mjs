@@ -13,8 +13,7 @@ const redirects = [
   "/feed / 301",
   "/category/* /topics 301",
   "/tag/* /topics 301",
-  // bookmarks to the old editor address (now /admin/edit?slug=…)
-  "/admin/articles/:slug /admin/edit?slug=:slug 301",
+  // old editor bookmarks (/admin/articles/<slug>) are forwarded by the 404 page: no placeholders after "?" here
 ];
 // Cloudflare matches the path exactly, and WordPress links end in "/": each rule is also written with a trailing slash.
 const withSlash = redirects.flatMap((r) => {

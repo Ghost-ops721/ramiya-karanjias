@@ -1,7 +1,7 @@
 # Builds the static site and deploys it to Cloudflare Pages (free plan).
 # Runs on: a push to main (code or an uploaded picture), an admin save ("publish" dispatch from /api/revalidate),
 # or by hand. A newer run cancels an older one, so a burst of saves ends in one deploy of the latest content.
-# The cloudflare branch deploys a preview (cloudflare.ramiyar-karanjia.pages.dev) for testing.
+# Always deploys as production (the secrets live there). ponytail: drop "cloudflare" from the branches below once it is merged.
 name: Publish site
 
 on:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: publish-${{ github.ref_name }}
+  group: publish
   cancel-in-progress: true
 
 permissions:
@@ -49,7 +49,7 @@ jobs:
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
           NEXT_PUBLIC_ADMIN_EMAILS: ${{ vars.NEXT_PUBLIC_ADMIN_EMAILS }}
       - name: Deploy to Cloudflare Pages
-        run: npx wrangler pages deploy --project-name ramiyar-karanjia --branch "${{ github.ref_name }}" --commit-hash "${{ github.sha }}"
+        run: npx wrangler pages deploy --project-name ramiyar-karanjia --branch main --commit-hash "${{ github.sha }}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
