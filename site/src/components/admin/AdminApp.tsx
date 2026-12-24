@@ -23,6 +23,9 @@ export function adminHref(path: string) {
   return path === "/" || !path ? "/admin" : `/admin${path}`;
 }
 
+/** The article editor for a slug ("new" = a new article). */
+export const editHref = (slug: string) => adminHref(`/edit?slug=${encodeURIComponent(slug)}`);
+
 /** Link to the public site (another host when we're on admin.<domain>). */
 export function siteHref(path: string) {
   if (!onAdminHost()) return path;
@@ -170,7 +173,7 @@ function Frame({ children }: { children: ReactNode }) {
         <Link href={adminHref("/comments")} className={barLink} title="Comments waiting for approval">
           <Icon name="comments" /> {waiting}
         </Link>
-        <Link href={adminHref("/articles/new")} className={barLink}>
+        <Link href={editHref("new")} className={barLink}>
           <span className="text-[1.3rem] leading-none">+</span> New
         </Link>
         <span className="ml-auto" />

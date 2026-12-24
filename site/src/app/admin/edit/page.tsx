@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { upload } from "@vercel/blob/client";
-import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { ArticleBody } from "@/components/ArticleBody";
-import { adminHref, siteHref, timeAgo, useToast, useUnsavedWarning } from "@/components/admin/AdminApp";
+import { adminHref, editHref, siteHref, timeAgo, useToast, useUnsavedWarning } from "@/components/admin/AdminApp";
 import { useAdminAuth } from "@/components/admin/AdminAuthProvider";
 import {
   freeArticleSlug,
@@ -41,8 +40,17 @@ const readLocal = (key: string): (Fields & { at: number }) | null => {
   }
 };
 
+// ponytail: ?slug= instead of /articles/[slug]: a static export only has pages known at build time, and new articles come later.
 export default function ArticleEditorPage() {
-  const { slug } = useParams<{ slug: string }>();
+  return (
+    <Suspense>
+      <ArticleEditor />
+    </Suspense>
+  );
+}
+
+function ArticleEditor() {
+  const slug = useSearchParams().get("slug") || "new";
   const isNew = slug === "new";
   const router = useRouter();
   const toast = useToast();
@@ -58,6 +66,7 @@ export default function ArticleEditorPage() {
   const [f, setF] = useState<Fields>({ title: "", content: "", section: "" });
   const [restore, setRestore] = useState<(Fields & { at: number }) | null>(null);
   const [tab, setTab] = useState<"write" | "preview">("write");
+  const [localPics, setLocalPics] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [picOpen, setPicOpen] = useState(false);
@@ -139,7 +148,7 @@ export default function ArticleEditorPage() {
         localStorage.removeItem(localKey);
       } catch {}
       toast(DONE[mode]);
-      if (isNew) return router.replace(adminHref(`/articles/${s}`));
+      if (isNew) return router.replace(editHref(s));
       setLoaded((prev) => prev && { ...prev, title, published: publish, trashed: mode === "trash", updatedAt: new Date(), updatedBy: email });
       setCommitted({ ...f, title });
       setF((prev) => ({ ...prev, title }));
@@ -188,7 +197,7 @@ export default function ArticleEditorPage() {
     requestAnimationFrame(() => el?.focus());
   }
 
-  /** Upload a picture from the computer: shrunk to web size first, then stored in Vercel Blob. */
+  /** Upload a picture from the computer: shrunk to web size first, then saved with the site (live after the next publish). */
   async function uploadPicture(file: File) {
     setPicOpen(false);
     setMsg(null);
@@ -198,13 +207,15 @@ export default function ArticleEditorPage() {
       const body = await shrinkForWeb(file);
       const name = file.name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9-]+/gi, "-").toLowerCase().slice(0, 60) || "picture";
       const ext = body.type === "image/jpeg" ? "jpg" : file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const blob = await upload(`articles/${isNew ? "new" : slug}/${name}.${ext}`, body, {
-        access: "public",
-        handleUploadUrl: "/api/upload",
-        clientPayload: (await getIdToken()) ?? "",
-        onUploadProgress: ({ percentage }) => setUploading(Math.round(percentage)),
-      });
-      insertAtCursor(`\n\n![${caption.replace(/[\[\]]/g, "")}](${blob.url})\n\n`);
+      const form = new FormData();
+      form.append("file", body, `${name}.${ext}`);
+      form.append("slug", isNew ? "new" : slug);
+      const res = await fetch("/api/upload", { method: "POST", headers: { authorization: `Bearer ${(await getIdToken()) ?? ""}` }, body: form });
+      const out = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !out.url) throw new Error(out.error ?? `upload failed (${res.status})`);
+      // The picture goes live with the next publish (~3 min); until then the preview shows the local copy.
+      setLocalPics((prev) => ({ ...prev, [out.url!]: URL.createObjectURL(body) }));
+      insertAtCursor(`\n\n![${caption.replace(/[\[\]]/g, "")}](${out.url})\n\n`);
     } catch (err) {
       console.error(err);
       setMsg("The picture could not be uploaded. Please try again, or use a picture's web address.");
@@ -373,7 +384,7 @@ export default function ArticleEditorPage() {
               <span className="text-[0.95rem] text-ink-soft">The picture is added where the cursor is.</span>
             </div>
           ) : null}
-          {uploading !== null ? <p className="mb-2 font-semibold text-ink">Uploading picture… {uploading}%</p> : null}
+          {uploading !== null ? <p className="mb-2 font-semibold text-ink">Uploading picture…</p> : null}
           <textarea
             ref={textRef}
             value={f.content}
@@ -390,7 +401,7 @@ export default function ArticleEditorPage() {
           <div className="site-preview max-h-[75vh] overflow-y-auto border border-rule bg-paper p-5 sm:p-7">
             <h1 className="font-display text-[clamp(1.9rem,4vw,2.75rem)] leading-tight text-ink">{f.title || "Title"}</h1>
             <hr className="paper-rule my-6" />
-            <ArticleBody content={f.content || "*Start writing to see the preview.*"} />
+            <ArticleBody content={Object.entries(localPics).reduce((c, [url, local]) => c.replaceAll(url, local), f.content) || "*Start writing to see the preview.*"} />
           </div>
         </div>
       </div>

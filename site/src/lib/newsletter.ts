@@ -5,7 +5,7 @@ export { ALL_LISTS, MAIN_LIST, TOPICS } from "@/lib/newsletter-topics";
 export const SENDER = { name: "Dr. Ramiyar P. Karanjia", email: "newsletter@ramiyarkaranjia.com" };
 export const REPLY_TO = "ramiyark@gmail.com";
 /** Bump when the privacy notice changes in a way that matters; stored with each consent. */
-export const NOTICE_VERSION = "privacy-2026-11-29";
+export const NOTICE_VERSION = "privacy-2026-12-24";
 export const SITE = "https://ramiyarkaranjia.com";
 
 export const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 120;

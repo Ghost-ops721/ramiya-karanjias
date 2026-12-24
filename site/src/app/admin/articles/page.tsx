@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { adminHref, siteHref, timeAgo } from "@/components/admin/AdminApp";
+import { adminHref, editHref, siteHref, timeAgo } from "@/components/admin/AdminApp";
 import { listArticles, loadNav, type AdminArticle } from "@/components/admin/saveContent";
 import { btnSolid } from "@/lib/buttons";
 import { sectionOf } from "@/lib/nav-edit";
@@ -55,7 +55,7 @@ export default function ArticlesPage() {
           <p className="kicker mb-2">Articles</p>
           <h1 className="font-display text-[2rem] text-ink">All articles</h1>
         </div>
-        <Link href={adminHref("/articles/new")} className={btnSolid}>
+        <Link href={editHref("new")} className={btnSolid}>
           + New article
         </Link>
       </div>
@@ -90,7 +90,7 @@ export default function ArticlesPage() {
       <ul className="mt-2 divide-y divide-rule border-y border-rule">
         {rows.map(({ a, st, sec }) => (
           <li key={a.slug} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-            <Link href={adminHref(`/articles/${a.slug}`)} className="min-w-0 flex-1 basis-80 text-[1.1rem] font-semibold text-ink no-underline hover:text-accent">
+            <Link href={editHref(a.slug)} className="min-w-0 flex-1 basis-80 text-[1.1rem] font-semibold text-ink no-underline hover:text-accent">
               {a.title}
             </Link>
             <span className="w-56 truncate text-[0.98rem] text-ink-soft">{sectionTitle(sec)}</span>

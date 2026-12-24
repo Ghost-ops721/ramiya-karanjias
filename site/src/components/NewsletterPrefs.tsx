@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { TopicChoices } from "@/components/NewsletterForm";
 import { btnOutline, btnSolid } from "@/lib/buttons";
@@ -8,6 +9,12 @@ import { btnOutline, btnSolid } from "@/lib/buttons";
 type Loaded = { subscribed: boolean; topics: string[] } | "invalid" | "error" | null;
 
 /** Opened from the link at the bottom of every newsletter: change topics, or unsubscribe and delete. */
+/** Reads ?e=&t= from the link in the browser (the page itself is static). */
+export function NewsletterPrefsFromLink() {
+  const q = useSearchParams();
+  return <NewsletterPrefs email={(q.get("e") ?? "").replace(/ /g, "+")} token={q.get("t") ?? ""} />;
+}
+
 export function NewsletterPrefs({ email, token }: { email: string; token: string }) {
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [topics, setTopics] = useState<string[]>([]);

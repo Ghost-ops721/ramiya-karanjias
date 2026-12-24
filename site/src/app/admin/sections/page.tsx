@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { adminHref, siteHref, SaveBar, useToast, useUnsavedWarning } from "@/components/admin/AdminApp";
+import { adminHref, editHref, siteHref, SaveBar, useToast, useUnsavedWarning } from "@/components/admin/AdminApp";
 import { useAdminAuth } from "@/components/admin/AdminAuthProvider";
 import { loadNav, patchNav } from "@/components/admin/saveContent";
 import { useRevalidateAfterSave } from "@/components/admin/useAdminFetch";
@@ -113,7 +113,7 @@ export default function SectionsPage() {
                 <a href={siteHref(`/section/${s.id}`)} target="_blank" rel="noopener">
                   View section ↗
                 </a>
-                <Link href={adminHref(`/articles/new?section=${s.id}`)}>+ New article in this section</Link>
+                <Link href={`${editHref("new")}&section=${s.id}`}>+ New article in this section</Link>
                 {s.items.length === 0 ? (
                   <button
                     type="button"
@@ -154,7 +154,7 @@ export default function SectionsPage() {
                         </option>
                       ))}
                     </select>
-                    <Link href={adminHref(`/articles/${item.slug}`)} className="text-[0.95rem]">
+                    <Link href={editHref(item.slug)} className="text-[0.95rem]">
                       Edit
                     </Link>
                   </li>

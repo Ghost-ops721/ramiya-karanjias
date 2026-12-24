@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What personal information this website collects, why, and your rights under India's Digital Personal Data Protection Act, 2023.",
 };
 
-const UPDATED = "29 November 2026";
+const UPDATED = "24 December 2026";
 
 export default function PrivacyPage() {
   const { name, email, address } = site.contact;
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
           only for the purposes above:
         </p>
         <ul>
-          <li>Vercel (website hosting; its servers briefly keep technical logs, which include IP addresses, for security)</li>
+          <li>Cloudflare (website hosting; its servers briefly keep technical logs, which include IP addresses, for security)</li>
           <li>Google Firebase (stores comments and visitor counts)</li>
           <li>Brevo (sends the newsletter and the confirmation emails)</li>
           <li>Google Gmail (our email inbox)</li>

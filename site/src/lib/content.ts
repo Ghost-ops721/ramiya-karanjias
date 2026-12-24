@@ -7,6 +7,7 @@ import {
   isFirebaseConfigured,
 } from "@/lib/firebase-admin";
 import type { ArticleDoc } from "@/lib/cms-types";
+import { snapshot } from "@/lib/snapshot";
 import { excerptFrom, normalizeMarkdown } from "@/lib/cms-types";
 
 export type Article = {
@@ -66,6 +67,8 @@ function mapDoc(
 }
 
 export async function getArticleSlugs(): Promise<string[]> {
+  const sn = snapshot();
+  if (sn) return Object.keys(sn.articles).filter((id) => sn.articles[id].published !== false);
   if (isFirebaseConfigured()) {
     try {
       const snap = await adminDb().collection("articles").select("published").get();
@@ -80,6 +83,12 @@ export async function getArticleSlugs(): Promise<string[]> {
 
 /** Cached per request: generateMetadata and the page share one read. */
 export const getArticle = cache(async (slug: string): Promise<Article | null> => {
+  const sn = snapshot();
+  if (sn) {
+    const d = sn.articles[slug];
+    if (!d) return fromFs(slug);
+    return d.published === false ? null : mapDoc(slug, d);
+  }
   if (isFirebaseConfigured()) {
     try {
       const doc = await adminDb().collection("articles").doc(slug).get();

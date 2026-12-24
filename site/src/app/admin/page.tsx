@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { adminHref, siteHref } from "@/components/admin/AdminApp";
+import { adminHref, editHref, siteHref } from "@/components/admin/AdminApp";
 import { useAdminAuth } from "@/components/admin/AdminAuthProvider";
 import {
   commentCount,
@@ -108,7 +108,7 @@ export default function DashboardPage() {
               {recent.map((a) => (
                 <li key={a.slug} className="grid grid-cols-[9.5rem_1fr] gap-3 py-2 text-[1rem]">
                   <span className="text-ink-soft">{wpDate(a.updatedAt)}</span>
-                  <Link href={adminHref(`/articles/${a.slug}`)} className="underline">
+                  <Link href={editHref(a.slug)} className="underline">
                     {a.title}
                   </Link>
                 </li>
@@ -162,7 +162,7 @@ export default function DashboardPage() {
           <Postbox title="Quick Links">
             <ul className="grid gap-2 text-[1.05rem] sm:grid-cols-2">
               <li>
-                • <Link href={adminHref("/articles/new")}>Write a new article</Link>
+                • <Link href={editHref("new")}>Write a new article</Link>
               </li>
               <li>
                 • <Link href={adminHref("/comments")}>Manage comments</Link>

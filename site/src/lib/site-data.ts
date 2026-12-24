@@ -4,6 +4,7 @@ import {
   linkWords as fallbackLinkWords,
 } from "@/lib/site-static";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase-admin";
+import { snapshot } from "@/lib/snapshot";
 import type { SiteSettings } from "@/lib/cms-types";
 import { DEFAULT_THEME, normalizeTheme } from "@/lib/theme";
 
@@ -11,11 +12,11 @@ export type { SiteSettings };
 
 /** Cached per request: layout, header, metadata and page share one read. */
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
-  if (isFirebaseConfigured()) {
+  const sn = snapshot();
+  if (sn || isFirebaseConfigured()) {
     try {
-      const doc = await adminDb().collection("settings").doc("site").get();
-      if (doc.exists) {
-        const data = doc.data()!;
+      const data = sn ? sn.settings : (await adminDb().collection("settings").doc("site").get()).data();
+      if (data) {
         return {
           name: String(data.name ?? fallbackSite.name),
           tagline: String(data.tagline ?? fallbackSite.tagline),

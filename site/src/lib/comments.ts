@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase-admin";
+import { snapshot } from "@/lib/snapshot";
 
 /** What visitors see of a comment: never the email address. */
 export type PublicComment = {
@@ -13,6 +14,8 @@ export type PublicComment = {
 
 /** Approved comments for an article, oldest first (like WordPress). */
 export const getApprovedComments = cache(async (slug: string): Promise<PublicComment[]> => {
+  const sn = snapshot();
+  if (sn) return [...(sn.comments[slug] ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   if (!isFirebaseConfigured()) return [];
   try {
     const snap = await adminDb().collection("comments").where("slug", "==", slug).where("status", "==", "approved").get();

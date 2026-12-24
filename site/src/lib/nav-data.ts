@@ -6,11 +6,14 @@ import {
   type Section,
 } from "@/lib/nav";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase-admin";
+import { snapshot } from "@/lib/snapshot";
 
 export type { NavItem, Section };
 
 // One Firestore read of nav/sections per request, shared by header, page and breadcrumbs.
 const navDoc = cache(async () => {
+  const sn = snapshot();
+  if (sn) return sn.nav ?? undefined;
   if (!isFirebaseConfigured()) return undefined;
   try {
     return (await adminDb().collection("nav").doc("sections").get()).data();

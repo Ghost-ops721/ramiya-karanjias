@@ -1,17 +1,16 @@
-import { FieldValue } from "firebase-admin/firestore";
-import { adminDb, isFirebaseConfigured } from "@/lib/firebase-admin";
-import { EVENT_NAMES, TRACKED_PATH, istDay } from "@/lib/stats";
+import { EVENT_NAMES, TRACKED_PATH, istDay } from "../../src/lib/stats";
+import { commit, fieldPath, firestoreConfigured } from "../_lib/google";
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|pingdom|monitor/i;
-const OWN = /(^|\.)ramiyarkaranjia\.com$|^localhost$|\.vercel\.app$/;
+const OWN = /(^|\.)ramiyarkaranjia\.com$|^localhost$|^127\.0\.0\.1$|\.pages\.dev$/;
 const done = () => new Response(null, { status: 204 });
 const device = (ua: string) => (/iPad|Tablet/i.test(ua) ? "tablet" : /Mobi|Android|iPhone/i.test(ua) ? "mobile" : "desktop");
 
 /** Cookieless page-view / event counter → stats/{day}. Stores counts only: no IPs, no cookies. */
-export async function POST(req: Request) {
-  if (!isFirebaseConfigured()) return done();
-  const ua = req.headers.get("user-agent") ?? "";
-  const origin = req.headers.get("origin") ?? req.headers.get("referer") ?? "";
+export const onRequestPost: PagesFunction = async ({ request }) => {
+  if (!firestoreConfigured()) return done();
+  const ua = request.headers.get("user-agent") ?? "";
+  const origin = request.headers.get("origin") ?? request.headers.get("referer") ?? "";
   let originHost = "";
   try {
     originHost = new URL(origin).hostname;
@@ -21,33 +20,26 @@ export async function POST(req: Request) {
 
   let b: { p?: unknown; v?: unknown; r?: unknown; e?: unknown; l?: unknown };
   try {
-    b = JSON.parse(await req.text());
+    b = JSON.parse(await request.text());
   } catch {
     return new Response(null, { status: 400 });
   }
 
-  const inc = FieldValue.increment(1);
-  const data: Record<string, unknown> = { day: istDay() };
+  const inc: string[] = [];
   // "country|device" prefix on combo keys lets the admin filter every chart by country and device.
-  const country = req.headers.get("x-vercel-ip-country");
+  const country = (request as { cf?: { country?: string } }).cf?.country ?? request.headers.get("cf-ipcountry");
   const cc = country && /^[A-Z]{2}$/.test(country) ? country : "??";
   const who = `${cc}|${device(ua)}`;
 
   if (typeof b.e === "string" && b.e in EVENT_NAMES) {
     const label = String(b.l ?? "").replace(/[^\w .\-()]/g, "").slice(0, 80) || "-";
     const key = `${EVENT_NAMES[b.e as keyof typeof EVENT_NAMES]} · ${label}`;
-    data.events = { [key]: inc };
-    data.ev = { [`${who}|${key}`]: inc };
+    inc.push(fieldPath("events", key), fieldPath("ev", `${who}|${key}`));
   } else {
     const path = typeof b.p === "string" ? b.p : "";
     if (!TRACKED_PATH.test(path)) return done();
-    data.views = inc;
-    data.pages = { [path]: inc };
-    data.pv = { [`${who}|${path}`]: inc };
-    if (b.v === 1) {
-      data.visitors = inc;
-      data.uv = { [who]: inc };
-    }
+    inc.push("views", fieldPath("pages", path), fieldPath("pv", `${who}|${path}`));
+    if (b.v === 1) inc.push("visitors", fieldPath("uv", who));
     // Referrer is sent only on the landing page of a visit, so this counts where visits came from.
     if (typeof b.r === "string") {
       let host = "(direct)";
@@ -55,16 +47,16 @@ export async function POST(req: Request) {
         const h = new URL(b.r).hostname.replace(/^www\./, "");
         if (h && !OWN.test(h)) host = h;
       } catch {}
-      data.refs = { [host.slice(0, 80)]: inc };
-      data.lv = { [`${who}|${host.slice(0, 80)}`]: inc };
+      inc.push(fieldPath("refs", host.slice(0, 80)), fieldPath("lv", `${who}|${host.slice(0, 80)}`));
     }
-    if (cc !== "??") data.countries = { [cc]: inc };
+    if (cc !== "??") inc.push(fieldPath("countries", cc));
   }
 
+  const day = istDay();
   try {
-    await adminDb().collection("stats").doc(data.day as string).set(data, { merge: true });
+    await commit([{ doc: `stats/${day}`, set: { day }, increment: inc }]);
   } catch (err) {
     console.error("track failed:", err);
   }
   return done();
-}
+};

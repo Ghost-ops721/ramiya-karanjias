@@ -1,19 +1,11 @@
-import { getArticle } from "@/lib/content";
-import { verifyAdminIdToken } from "@/lib/firebase-admin";
-import { MAIN_LIST, REPLY_TO, SENDER, SITE, TOPICS, brevo, newsletterHtml, tokenFor } from "@/lib/newsletter";
-
-const json = (body: object, status = 200) => Response.json(body, { status });
+import { MAIN_LIST, REPLY_TO, SENDER, SITE, TOPICS, brevo, newsletterHtml, tokenFor } from "../../../src/lib/newsletter";
+import { getArticle, json, verifyAdmin } from "../../_lib/google";
 type Campaign = { id: number; name: string; subject: string; status: string; sentDate?: string; recipients?: { lists?: number[] }; statistics?: { globalStats?: Record<string, number> } };
 
-async function admin(req: Request) {
-  const h = req.headers.get("authorization") ?? "";
-  return verifyAdminIdToken(h.startsWith("Bearer ") ? h.slice(7) : "");
-}
-
 /** Subscriber counts per list, today's sending allowance, and the last newsletters with opens/clicks. */
-export async function GET(req: Request) {
+export const onRequestGet: PagesFunction = async ({ request: req }) => {
   try {
-    await admin(req);
+    await verifyAdmin(req);
   } catch {
     return json({ error: "Forbidden" }, 403);
   }
@@ -43,18 +35,19 @@ export async function GET(req: Request) {
     console.error("newsletter overview failed:", err);
     return json({ error: "Could not reach Brevo" }, 502);
   }
-}
+};
 
 /** { action: "test" | "send", slug, topic: id | null, subject, note } */
-export async function POST(req: Request) {
+export const onRequestPost: PagesFunction<{ ASSETS: Fetcher }> = async (ctx) => {
+  const req = ctx.request;
   let who: { email?: string };
   try {
-    who = await admin(req);
+    who = await verifyAdmin(req);
   } catch {
     return json({ error: "Forbidden" }, 403);
   }
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-  const article = await getArticle(String(b.slug ?? ""));
+  const article = await getArticle(ctx, String(b.slug ?? ""));
   if (!article) return json({ error: "Article not found" }, 404);
   const topic = TOPICS.find((t) => t.id === b.topic) ?? null;
   const subject = String(b.subject ?? "").trim().slice(0, 150) || article.title;
@@ -90,4 +83,4 @@ export async function POST(req: Request) {
     console.error("newsletter send failed:", err);
     return json({ error: (err as Error).message.slice(0, 300) }, 502);
   }
-}
+};

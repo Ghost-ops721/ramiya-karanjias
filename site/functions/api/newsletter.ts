@@ -1,6 +1,6 @@
-import { adminDb, isFirebaseConfigured } from "@/lib/firebase-admin";
-import { ALL_LISTS, MAIN_LIST, NOTICE_VERSION, SITE, TOPICS, brevo, checkToken, tokenFor, validEmail } from "@/lib/newsletter";
-import { istDay } from "@/lib/stats";
+import { ALL_LISTS, MAIN_LIST, NOTICE_VERSION, SITE, TOPICS, brevo, checkToken, tokenFor, validEmail } from "../../src/lib/newsletter";
+import { istDay } from "../../src/lib/stats";
+import { firestoreConfigured, underCap } from "../_lib/google";
 
 const DOI_TEMPLATE = 1; // Brevo template "Newsletter – please confirm" (tag: optin)
 const MAX_OPTINS_PER_DAY = 60; // Brevo free plan sends 300 emails/day in total
@@ -14,7 +14,7 @@ const contactPath = (email: string) => `/contacts/${encodeURIComponent(email)}?i
  * - save: change topics (needs the private link's token).
  * - delete: unsubscribe and erase the reader's details from Brevo (needs the token).
  */
-export async function POST(req: Request) {
+export const onRequestPost: PagesFunction = async ({ request: req }) => {
   let b: Record<string, unknown>;
   try {
     b = await req.json();
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       if (b.consent !== true) return json({ error: "Please tick the box to agree before subscribing." }, 400);
       // Bots fill the hidden box or submit within seconds. Pretend success.
       if (String(b.website ?? "") !== "" || Number(b.elapsed ?? 0) < 3000) return json({ ok: true });
-      if (isFirebaseConfigured() && !(await underDailyCap())) {
+      if (firestoreConfigured() && !(await underCap(`newsletter-optins-${istDay()}`, MAX_OPTINS_PER_DAY))) {
         return json({ error: "Too many sign-ups today. Please try again tomorrow." }, 429);
       }
       const name = String(b.name ?? "").trim().slice(0, 60);
@@ -70,10 +70,10 @@ export async function POST(req: Request) {
     console.error("newsletter failed:", err);
     return json({ error: "Something went wrong. Please try again later." }, 500);
   }
-}
+};
 
 /** Current subscription for the preferences page (needs the token). */
-export async function GET(req: Request) {
+export const onRequestGet: PagesFunction = async ({ request: req }) => {
   const u = new URL(req.url);
   const email = (u.searchParams.get("e") ?? "").trim().toLowerCase().replace(/ /g, "+");
   if (!validEmail(email) || !checkToken(email, u.searchParams.get("t") ?? "")) return json({ error: "invalid" }, 403);
@@ -86,15 +86,4 @@ export async function GET(req: Request) {
     console.error("newsletter lookup failed:", err);
     return json({ error: "failed" }, 500);
   }
-}
-
-async function underDailyCap() {
-  const db = adminDb();
-  const counter = db.collection("meta").doc(`newsletter-optins-${istDay()}`);
-  return db.runTransaction(async (t) => {
-    const n = Number((await t.get(counter)).get("n") ?? 0);
-    if (n >= MAX_OPTINS_PER_DAY) return false;
-    t.set(counter, { n: n + 1 }, { merge: true });
-    return true;
-  });
-}
+};
