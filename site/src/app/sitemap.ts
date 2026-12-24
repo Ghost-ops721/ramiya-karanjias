@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getSections } from "@/lib/nav-data";
 import { site } from "@/lib/site";
 
-export const revalidate = 3600; // picks up articles added in the admin
+export const revalidate = 86400; // picks up articles added in the admin (daily is plenty for Google)
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // From the menu (1 read): it lists every published article; "about" lives in the header.

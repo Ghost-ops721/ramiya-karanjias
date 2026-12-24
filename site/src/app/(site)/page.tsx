@@ -7,8 +7,9 @@ import { getArticlesBySlugs } from "@/lib/content";
 import { getHomeFeatured, getSections } from "@/lib/nav-data";
 import { getSiteSettings } from "@/lib/site-data";
 
-// Admin saves refresh pages instantly (api/revalidate); this hourly refresh is only a safety net.
-export const revalidate = 3600;
+// Cached until an admin save refreshes it (api/revalidate). An hourly refresh here re-rendered ~270 pages
+// for crawlers all day: ~33k ISR writes/day, far past the free plan.
+export const revalidate = false;
 
 export default async function HomePage() {
   const [homeFeatured, sections, settings] = await Promise.all([

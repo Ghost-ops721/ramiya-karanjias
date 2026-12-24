@@ -32,6 +32,12 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // Skip API routes, Next internals and any file (has a dot): images, sitemap.xml, etc.
-  matcher: ["/((?!api/|_next/|.*\\.).*)"],
+  // Runs ONLY for the admin host and /admin paths. Matching every public page made this run ~60k times/day
+  // (almost all crawlers), which alone pushed the site past Vercel's free plan.
+  matcher: [
+    // admin host: everything except API routes, Next internals and files (has a dot)
+    { source: "/((?!api/|_next/|.*\\.).*)", has: [{ type: "host", value: "admin\\..*" }] },
+    "/admin",
+    "/admin/:path*",
+  ],
 };

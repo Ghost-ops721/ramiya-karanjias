@@ -9,8 +9,9 @@ import { getSiteSettings } from "@/lib/site-data";
 
 type Props = { params: Promise<{ section: string }> };
 
-// Admin saves refresh pages instantly (api/revalidate); this hourly refresh is only a safety net.
-export const revalidate = 3600;
+// Cached until an admin save refreshes it (api/revalidate). An hourly refresh here re-rendered ~270 pages
+// for crawlers all day: ~33k ISR writes/day, far past the free plan.
+export const revalidate = false;
 
 export async function generateStaticParams() {
   const sections = await getSections();
