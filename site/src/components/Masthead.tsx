@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { site as fallbackSite } from "@/lib/site";
+import { TodayDate } from "./TodayDate";
 
 export function Masthead({
   name = fallbackSite.name,
@@ -8,13 +9,6 @@ export function Masthead({
   name?: string;
   tagline?: string;
 }) {
-  const today = new Intl.DateTimeFormat("en-IN", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
-
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10">
       <div className="flex flex-col items-center text-center">
@@ -24,7 +18,7 @@ export function Masthead({
         <p className="mt-4 max-w-2xl text-[1.15rem] leading-relaxed text-ink-soft sm:text-[1.2rem]">
           {tagline}
         </p>
-        <p className="mt-3 text-[0.95rem] text-ink-soft">{today}</p>
+        <TodayDate className="mt-3 text-[0.95rem] text-ink-soft" />
       </div>
       <hr className="paper-rule mt-7" />
       <hr className="paper-rule mt-1.5" />
