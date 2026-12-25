@@ -33,7 +33,7 @@ export const onRequestGet: PagesFunction = async ({ request: req }) => {
     });
   } catch (err) {
     console.error("newsletter overview failed:", err);
-    return json({ error: "Could not reach Brevo" }, 502);
+    return json({ error: (err as Error).message.slice(0, 300) }, 502); // admins only: shows why Brevo refused
   }
 };
 

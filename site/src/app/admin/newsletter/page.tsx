@@ -26,15 +26,18 @@ export default function NewsletterAdminPage() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
 
   const refresh = () =>
     adminFetch("/api/admin/newsletter")
       .then((r) => r.json())
-      .then(setOv)
+      .then((d) => {
+        setOv(d);
+        setError("");
+      })
       .catch((e) => {
         console.error(e);
-        setError(true);
+        setError((e as Error).message);
       });
 
   useEffect(() => {
@@ -88,7 +91,12 @@ export default function NewsletterAdminPage() {
         Email a new article to subscribers. People join from the website and confirm by email; every email lets them change topics or
         unsubscribe.
       </p>
-      {error ? <p className="mt-4 font-semibold text-[#d63638]">Could not load the newsletter. Please refresh.</p> : null}
+      {error ? (
+        <div className="mt-4 max-w-3xl text-[#d63638]" role="alert">
+          <p className="font-semibold">Could not load the newsletter. Please refresh.</p>
+          <p className="mt-1 break-words text-[0.95rem]">{error}</p>
+        </div>
+      ) : null}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <section className="border border-rule bg-white">
