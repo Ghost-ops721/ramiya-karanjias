@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdUnit } from "@/components/AdUnit";
 import { ArticleBody } from "@/components/ArticleBody";
+import { BookLinks } from "@/components/BookLinks";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Comments } from "@/components/Comments";
 import { CtaBar } from "@/components/CtaBar";
+import { ads, adsOn, planAds } from "@/lib/ads";
+import { booksFor } from "@/lib/books";
 import { getApprovedComments } from "@/lib/comments";
 import { getArticle, getArticleSlugs } from "@/lib/content";
 import { breadcrumbsForSlug, findSectionForSlug } from "@/lib/nav-data";
@@ -40,8 +44,21 @@ export default async function ArticlePage({ params }: Props) {
     getApprovedComments(slug),
   ]);
 
+  const books = booksFor(slug, section?.id);
+  const isBooksPage = slug === "books-on-zoroastrian-religion";
+  const plan = planAds(article.content, section?.id);
+  const showAds = adsOn && plan.show;
+  const parts = showAds && ads.slots.middle ? plan.parts : [article.content];
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      {showAds ? (
+        <script
+          async
+          crossOrigin="anonymous"
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-${ads.publisher}`}
+        />
+      ) : null}
       <Breadcrumbs items={crumbs} />
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
@@ -51,7 +68,16 @@ export default async function ArticlePage({ params }: Props) {
             {article.title}
           </h1>
           <hr className="paper-rule my-6" />
-          <ArticleBody content={article.content} />
+          {isBooksPage ? <BookLinks books={books} className="mb-8" /> : null}
+          <ArticleBody content={parts[0]} />
+          {parts[1] ? (
+            <>
+              <AdUnit key={`middle-${slug}`} slot="middle" className="my-10" />
+              <ArticleBody content={parts[1]} />
+            </>
+          ) : null}
+          {isBooksPage ? null : <BookLinks books={books} className="mt-10" />}
+          {showAds ? <AdUnit key={`end-${slug}`} slot="end" className="mt-12" /> : null}
           <div className="mt-12">
             <CtaBar
               compact
@@ -100,6 +126,7 @@ export default async function ArticlePage({ params }: Props) {
                 Browse all topics →
               </Link>
             </div>
+            {showAds ? <AdUnit key={`side-${slug}`} slot="side" className="hidden lg:block" /> : null}
           </div>
         </aside>
       </div>
