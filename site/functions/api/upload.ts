@@ -33,7 +33,7 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
     });
   } catch (err) {
     console.error("upload failed:", err);
-    return json({ error: "The picture could not be saved." }, 502);
+    return json({ error: "The picture could not be saved." }, 500);
   }
   return json({ url: `https://ramiyarkaranjia.com/${path}` });
 };

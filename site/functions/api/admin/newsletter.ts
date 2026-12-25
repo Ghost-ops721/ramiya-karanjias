@@ -33,7 +33,7 @@ export const onRequestGet: PagesFunction = async ({ request: req }) => {
     });
   } catch (err) {
     console.error("newsletter overview failed:", err);
-    return json({ error: (err as Error).message.slice(0, 300) }, 502); // admins only: shows why Brevo refused
+    return json({ error: (err as Error).message.slice(0, 300) }, 500); // admins only: shows why Brevo refused. 500, not 502: Cloudflare replaces 502 replies with its own page
   }
 };
 
@@ -81,6 +81,6 @@ export const onRequestPost: PagesFunction<{ ASSETS: Fetcher }> = async (ctx) => 
     return json({ error: "Bad request" }, 400);
   } catch (err) {
     console.error("newsletter send failed:", err);
-    return json({ error: (err as Error).message.slice(0, 300) }, 502);
+    return json({ error: (err as Error).message.slice(0, 300) }, 500);
   }
 };

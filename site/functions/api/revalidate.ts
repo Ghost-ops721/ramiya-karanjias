@@ -16,6 +16,6 @@ export const onRequestPost: PagesFunction = async ({ request }) => {
     return json({ queued: true });
   } catch (err) {
     console.error("publish trigger failed:", err);
-    return json({ error: "Could not start publishing" }, 502);
+    return json({ error: "Could not start publishing" }, 500);
   }
 };
