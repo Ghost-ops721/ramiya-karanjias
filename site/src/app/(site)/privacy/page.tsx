@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { adsOn } from "@/lib/ads";
+import { ads } from "@/lib/ads";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -29,13 +29,13 @@ export default function PrivacyPage() {
         <h2>1. Reading the website</h2>
         <p>
           You can read everything without giving us any personal information.{" "}
-          {adsOn
-            ? "We ourselves do not build a profile of what you read. Google, which supplies the advertisements on our article pages, does use cookies, as explained next."
+          {ads.publisher
+            ? "We ourselves do not build a profile of what you read. Google, which supplies the advertisements on this website, does use cookies, as explained next."
             : "We do not use advertising or tracking cookies and we do not build a profile of what you read."}
         </p>
-        {adsOn ? (
+        {ads.publisher ? (
           <p>
-            <strong>Advertisements:</strong> our article pages show advertisements from Google AdSense, which help pay for this website.
+            <strong>Advertisements:</strong> our pages may show advertisements from Google AdSense, which help pay for this website.
             Google and other advertising companies use cookies, your IP address and similar information to choose and measure
             advertisements, including from your earlier visits to this and other websites. You can turn off personalised advertisements in{" "}
             <a href="https://adssettings.google.com">Google’s Ads Settings</a> or at{" "}
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
           <li>Google Firebase (stores comments and visitor counts)</li>
           <li>Brevo (sends the newsletter and the confirmation emails)</li>
           <li>Google Gmail (our email inbox)</li>
-          {adsOn ? <li>Google AdSense (shows the advertisements on article pages, as explained in section 1)</li> : null}
+          {ads.publisher ? <li>Google AdSense (shows the advertisements, as explained in section 1)</li> : null}
         </ul>
         <p>Some of these services may store information outside India.</p>
 

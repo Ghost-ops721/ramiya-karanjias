@@ -52,13 +52,6 @@ export default async function ArticlePage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      {showAds ? (
-        <script
-          async
-          crossOrigin="anonymous"
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-${ads.publisher}`}
-        />
-      ) : null}
       <Breadcrumbs items={crumbs} />
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
