@@ -1,7 +1,7 @@
 /** Google AdSense. Everything stays off (no script, no cookies, no boxes) while these are empty. */
 export const ads: { publisher: string; slots: { middle: string; end: string; side: string } } = {
   // "pub-" + 16 digits, from AdSense → Account. Fill first: it publishes /ads.txt, which proves the site is ours.
-  publisher: "",
+  publisher: "pub-7746352429142923",
   // Ad unit numbers, from AdSense → Ads → By ad unit. Fill after Google approves the site.
   slots: { middle: "", end: "", side: "" },
 };
